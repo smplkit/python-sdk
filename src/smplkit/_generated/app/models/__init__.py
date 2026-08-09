@@ -16,6 +16,7 @@ from .admin_subscription_request_attributes import AdminSubscriptionRequestAttri
 from .admin_subscription_request_resource import AdminSubscriptionRequestResource
 from .admin_subscription_request_resource_type import AdminSubscriptionRequestResourceType
 from .api_key import ApiKey
+from .api_key_kind import ApiKeyKind
 from .api_key_list_response import ApiKeyListResponse
 from .api_key_request import ApiKeyRequest
 from .api_key_resource import ApiKeyResource
@@ -241,6 +242,7 @@ __all__ = (
     "AdminSubscriptionRequestResource",
     "AdminSubscriptionRequestResourceType",
     "ApiKey",
+    "ApiKeyKind",
     "ApiKeyListResponse",
     "ApiKeyRequest",
     "ApiKeyResource",

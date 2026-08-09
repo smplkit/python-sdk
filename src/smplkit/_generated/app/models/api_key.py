@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
+from ..models.api_key_kind import ApiKeyKind, check_api_key_kind
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -28,11 +29,17 @@ class ApiKey:
 
         Example:
             {'created_at': '2026-03-20T11:02:16.616Z', 'created_by': 'd290f1ee-6c54-4b01-90e6-d701748f0851', 'expires_at':
-                '2027-03-20T11:02:16.616Z', 'key': 'sk_api_a1b2c3d4e5f6g7h8i9j0', 'last_used_at': '2026-03-19T08:45:00.000Z',
-                'name': 'Production API Key', 'scopes': {}, 'status': 'ACTIVE', 'updated_at': '2026-03-20T11:02:16.616Z'}
+                '2027-03-20T11:02:16.616Z', 'key': 'sk_api_a1b2c3d4e5f6g7h8i9j0', 'kind': 'PRIVATE', 'last_used_at':
+                '2026-03-19T08:45:00.000Z', 'name': 'Production API Key', 'scopes': {}, 'status': 'ACTIVE', 'updated_at':
+                '2026-03-20T11:02:16.616Z'}
 
         Attributes:
             name (str): Human-readable name for the key.
+            kind (ApiKeyKind | Unset): Credential class of the key, set at creation and immutable. `PRIVATE` (the default)
+                keys carry full API access and must be kept secret — never expose one in a browser or client application.
+                `PUBLIC` keys are browser-safe, read-only credentials for reading feature flags and configuration from client-
+                side code; they must be scoped to exactly one environment with `permissions: ["read"]`. Accepted case-
+                insensitively. Default: 'PRIVATE'.
             status (None | str | Unset): Lifecycle state of the key. `ACTIVE` keys may be used to authenticate; `REVOKED`
                 keys are rejected.
             key (None | str | Unset): The bearer token value. Returned in plaintext on the create response so the caller can
@@ -51,6 +58,7 @@ class ApiKey:
     """
 
     name: str
+    kind: ApiKeyKind | Unset = "PRIVATE"
     status: str | Unset | None = UNSET
     key: str | Unset | None = UNSET
     scopes: ApiKeyScopes | Unset = UNSET
@@ -63,6 +71,10 @@ class ApiKey:
 
     def to_dict(self) -> dict[str, Any]:
         name = self.name
+
+        kind: str | Unset = UNSET
+        if not isinstance(self.kind, Unset):
+            kind = self.kind
 
         status: str | Unset | None
         if isinstance(self.status, Unset):
@@ -125,6 +137,8 @@ class ApiKey:
                 "name": name,
             }
         )
+        if kind is not UNSET:
+            field_dict["kind"] = kind
         if status is not UNSET:
             field_dict["status"] = status
         if key is not UNSET:
@@ -150,6 +164,13 @@ class ApiKey:
 
         d = dict(src_dict)
         name = d.pop("name")
+
+        _kind = d.pop("kind", UNSET)
+        kind: ApiKeyKind | Unset
+        if isinstance(_kind, Unset):
+            kind = UNSET
+        else:
+            kind = check_api_key_kind(_kind)
 
         def _parse_status(data: object) -> str | Unset | None:
             if data is None:
@@ -255,6 +276,7 @@ class ApiKey:
 
         api_key = cls(
             name=name,
+            kind=kind,
             status=status,
             key=key,
             scopes=scopes,
