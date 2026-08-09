@@ -45,7 +45,7 @@ methods are stateless HTTP calls.
 
 **Runtime showcases** demonstrate the developer experience: a per-product
 `install()` (`client.config.install()` / `client.flags.install()` /
-`client.logging.install()`), local evaluation, live updates via WebSocket, and
+`client.logging.install()`), local evaluation, live updates pushed in real time, and
 change listeners. Each runtime showcase imports its setup helper to create
 server-side state, then cleans up after itself.
 
