@@ -70,13 +70,15 @@ with client.set_context([Context("user", "u-impersonated", plan="enterprise")]):
 # original context restored here
 ```
 
-For deterministic startup — pre-fetch all flags + configs and wait for the live-updates websocket before serving traffic — call `client.wait_until_ready()` once at boot.
+For deterministic startup — pre-fetch all flags + configs and wait for live updates to be connected before serving traffic — call `client.wait_until_ready()` once at boot.
+
+Changes made on the platform are pushed to the SDK in real time. Change events delivered this way report `source="push"` to your `on_change` listeners.
 
 ### Management / CRUD — `client.manage`
 
 CRUD lives on the `client.manage` namespace. Just an API key — no `environment` or
-`service`, and (because construction is side-effect-free) no threads, no websocket,
-no service rows registered in the target account until you actually instrument with
+`service`, and (because construction is side-effect-free) no threads, no live-update
+connection, no service rows registered in the target account until you actually instrument with
 flags/config/logging:
 
 ```python
@@ -279,7 +281,7 @@ The error classes shadow built-ins (`ConnectionError`, `TimeoutError`, `Validati
 
 ## Debug Logging
 
-Set `SMPLKIT_DEBUG=1` to enable verbose diagnostic output to stderr. This is useful for troubleshooting real-time level changes, WebSocket connectivity, and SDK initialization. Debug output bypasses the managed logging framework and writes directly to stderr.
+Set `SMPLKIT_DEBUG=1` to enable verbose diagnostic output to stderr. This is useful for troubleshooting real-time level changes, live-update connectivity, and SDK initialization. Debug output bypasses the managed logging framework and writes directly to stderr.
 
 ```bash
 SMPLKIT_DEBUG=1 python my_app.py

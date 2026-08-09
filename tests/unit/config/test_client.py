@@ -1388,11 +1388,11 @@ class TestAsyncConfigClientModelConversion:
 
 
 # ===================================================================
-# ConfigClient — WebSocket event handling
+# ConfigClient — live event handling
 # ===================================================================
 
 
-class TestConfigClientWebSocket:
+class TestConfigClientEvents:
     def _make_mock_config(self, id, items_raw, environments=None, parent=None):
         cfg = MagicMock()
         cfg.id = id
@@ -1405,16 +1405,29 @@ class TestConfigClientWebSocket:
     def test_connect_registers_ws_handlers(self):
         client = SmplClient(api_key="sk_test", environment="test", service="svc")
         mock_ws = MagicMock()
-        client._ensure_ws = MagicMock(return_value=mock_ws)
+        client._ensure_events = MagicMock(return_value=mock_ws)
         mock_cfg = self._make_mock_config("db", {"host": {"value": "localhost"}})
         with patch.object(client.config, "_fetch_all_configs", return_value=[mock_cfg]):
             client.config._ensure_connected()
-        client._ensure_ws.assert_called_once()
+        client._ensure_events.assert_called_once()
         mock_ws.on.assert_any_call("config_changed", client.config._handle_config_changed)
         mock_ws.on.assert_any_call("config_deleted", client.config._handle_config_deleted)
         mock_ws.on.assert_any_call("configs_changed", client.config._handle_configs_changed)
         assert mock_ws.on.call_count == 3
-        assert client.config._ws_manager is mock_ws
+        assert client.config._events_manager is mock_ws
+
+    def test_connect_registers_refetch_callback(self):
+        """Connect registers the reconnect-refetch hook, which reuses the bulk-refresh path."""
+        client = SmplClient(api_key="sk_test", environment="test", service="svc")
+        mock_ws = MagicMock()
+        client._ensure_events = MagicMock(return_value=mock_ws)
+        mock_cfg = self._make_mock_config("db", {"host": {"value": "localhost"}})
+        with patch.object(client.config, "_fetch_all_configs", return_value=[mock_cfg]):
+            client.config._ensure_connected()
+        mock_ws.on_refetch.assert_called_once_with(client.config._refetch_after_reconnect)
+        with patch.object(client.config, "_handle_configs_changed") as mock_bulk_refresh:
+            client.config._refetch_after_reconnect()
+            mock_bulk_refresh.assert_called_once_with({})
 
     def test_handle_config_changed_scoped_fetch_updates_cache(self):
         client = SmplClient(api_key="sk_test", environment="test", service="svc")
@@ -1435,7 +1448,7 @@ class TestConfigClientWebSocket:
         with patch.object(client.config, "_fetch_config", return_value=mock_cfg):
             client.config._handle_config_changed({"id": "db"})
         assert len(events) == 1
-        assert events[0].source == "websocket"
+        assert events[0].source == "push"
         assert events[0].old_value == "old"
         assert events[0].new_value == "new"
 
@@ -1453,7 +1466,7 @@ class TestConfigClientWebSocket:
         client = SmplClient(api_key="sk_test", environment="test", service="svc")
         client.config._connected = True
         with patch.object(client.config, "_fetch_config", side_effect=RuntimeError("boom")):
-            with patch("smplkit.config.clients.ws_logger") as mock_logger:
+            with patch("smplkit.config.clients.events_logger") as mock_logger:
                 client.config._handle_config_changed({"id": "db"})
         mock_logger.error.assert_called_once()
 
@@ -1490,7 +1503,7 @@ class TestConfigClientWebSocket:
 
     def test_handle_config_changed_missing_parent_is_logged(self):
         # A parent the server can't return leaves the chain unresolvable; the sync
-        # resolver raises and the handler logs rather than crashing the WS thread.
+        # resolver raises and the handler logs rather than crashing the event-stream thread.
         client = SmplClient(api_key="sk_test", environment="test", service="svc")
         client.config._connected = True
         client.config._config_cache = {}
@@ -1498,7 +1511,7 @@ class TestConfigClientWebSocket:
         child = Config(None, id="db", name="DB", parent="ghost", items={"host": {"value": "local"}})
         fetched = {"db": child, "ghost": None}
         with patch.object(client.config, "_fetch_config", side_effect=lambda cid: fetched[cid]):
-            with patch("smplkit.config.clients.ws_logger") as mock_logger:
+            with patch("smplkit.config.clients.events_logger") as mock_logger:
                 client.config._handle_config_changed({"id": "db"})
         mock_logger.error.assert_called_once()
         assert "db" not in client.config._config_cache
@@ -1571,16 +1584,16 @@ class TestConfigClientWebSocket:
 
 
 # ===================================================================
-# AsyncConfigClient — WebSocket event handling
+# AsyncConfigClient — live event handling
 # ===================================================================
 
 
-class TestAsyncConfigClientWebSocket:
+class TestAsyncConfigClientEvents:
     def test_connect_registers_ws_handlers(self):
         async def _run():
             client = AsyncSmplClient(api_key="sk_test", environment="test", service="svc")
             mock_ws = MagicMock()
-            client._ensure_ws = MagicMock(return_value=mock_ws)
+            client._ensure_events = MagicMock(return_value=mock_ws)
             mock_cfg = MagicMock()
             mock_cfg.id = "db"
             mock_cfg._items_raw = {}
@@ -1590,12 +1603,16 @@ class TestAsyncConfigClientWebSocket:
                 client.config, "_fetch_all_configs_async", new_callable=AsyncMock, return_value=[mock_cfg]
             ):
                 await client.config._ensure_connected()
-            client._ensure_ws.assert_called_once()
+            client._ensure_events.assert_called_once()
             mock_ws.on.assert_any_call("config_changed", client.config._handle_config_changed)
             mock_ws.on.assert_any_call("config_deleted", client.config._handle_config_deleted)
             mock_ws.on.assert_any_call("configs_changed", client.config._handle_configs_changed)
             assert mock_ws.on.call_count == 3
-            assert client.config._ws_manager is mock_ws
+            assert client.config._events_manager is mock_ws
+            mock_ws.on_refetch.assert_called_once_with(client.config._refetch_after_reconnect)
+            with patch.object(client.config, "_handle_configs_changed") as mock_bulk_refresh:
+                client.config._refetch_after_reconnect()
+                mock_bulk_refresh.assert_called_once_with({})
 
         asyncio.run(_run())
 
@@ -1625,7 +1642,7 @@ class TestAsyncConfigClientWebSocket:
         client.config.on_change(lambda e: events.append(e))
         client.config._handle_config_changed({"id": "db"})
         assert len(events) == 1
-        assert events[0].source == "websocket"
+        assert events[0].source == "push"
 
     @patch("smplkit.config.clients.list_configs.sync_detailed")
     def test_handle_config_changed_no_id_falls_back_to_full_refresh(self, mock_list):
@@ -1643,7 +1660,7 @@ class TestAsyncConfigClientWebSocket:
     def test_handle_config_changed_logs_error_on_fetch_failure(self, mock_get):
         mock_get.side_effect = RuntimeError("boom")
         client = AsyncSmplClient(api_key="sk_test", environment="test", service="svc")
-        with patch("smplkit.config.clients.ws_logger") as mock_logger:
+        with patch("smplkit.config.clients.events_logger") as mock_logger:
             client.config._handle_config_changed({"id": "db"})
         mock_logger.error.assert_called_once()
 
@@ -1838,12 +1855,12 @@ class TestStandaloneConstruction:
     def test_standalone_connect_opens_own_ws(self):
         config = ConfigClient(api_key="sk_test", base_domain="example.test", environment="prod")
         fake_ws = MagicMock()
-        with patch("smplkit.config.clients.SharedWebSocket", return_value=fake_ws) as ws_cls:
+        with patch("smplkit.config.clients.EventStream", return_value=fake_ws) as ws_cls:
             with patch.object(config, "_fetch_all_configs", return_value=[]):
                 config._ensure_connected()
         ws_cls.assert_called_once()
-        assert config._owns_ws is True
-        assert config._ws_manager is fake_ws
+        assert config._owns_events is True
+        assert config._events_manager is fake_ws
         fake_ws.start.assert_called_once()
         config.close()
         fake_ws.stop.assert_called_once()
@@ -1866,7 +1883,7 @@ class TestStandaloneConstruction:
         client.close()
 
     def test_context_manager(self):
-        with patch("smplkit.config.clients.SharedWebSocket"):
+        with patch("smplkit.config.clients.EventStream"):
             with ConfigClient(api_key="sk_test", base_domain="example.test") as config:
                 assert isinstance(config, ConfigClient)
 
@@ -1882,11 +1899,11 @@ class TestStandaloneAsyncConstruction:
         async def _run():
             config = AsyncConfigClient(api_key="sk_test", base_domain="example.test", environment="prod")
             fake_ws = MagicMock()
-            with patch("smplkit.config.clients.SharedWebSocket", return_value=fake_ws) as ws_cls:
+            with patch("smplkit.config.clients.EventStream", return_value=fake_ws) as ws_cls:
                 with patch.object(config, "_fetch_all_configs_async", new_callable=AsyncMock, return_value=[]):
                     await config._ensure_connected()
             ws_cls.assert_called_once()
-            assert config._owns_ws is True
+            assert config._owns_events is True
             await config.close()
             fake_ws.stop.assert_called_once()
 

@@ -4,7 +4,7 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from smplkit import AsyncSmplClient, SmplClient
-from smplkit._ws import SharedWebSocket
+from smplkit._events import EventStream
 
 
 def test_smpl_client_init():
@@ -98,32 +98,32 @@ def test_async_smpl_client_close_with_existing_client():
     asyncio.run(_run())
 
 
-def test_async_ensure_ws_creates_and_starts():
+def test_async_ensure_events_creates_and_starts():
     client = AsyncSmplClient(api_key="sk_api_test", environment="test")
-    with patch.object(SharedWebSocket, "start"):
-        ws = client._ensure_ws()
+    with patch.object(EventStream, "start"):
+        ws = client._ensure_events()
         assert ws is not None
-        assert client._ws_manager is ws
+        assert client._events_manager is ws
         ws.start.assert_called_once()
 
 
-def test_async_ensure_ws_reuses_existing():
+def test_async_ensure_events_reuses_existing():
     client = AsyncSmplClient(api_key="sk_api_test", environment="test")
-    with patch.object(SharedWebSocket, "start"):
-        ws1 = client._ensure_ws()
-        ws2 = client._ensure_ws()
+    with patch.object(EventStream, "start"):
+        ws1 = client._ensure_events()
+        ws2 = client._ensure_events()
         assert ws1 is ws2
 
 
-def test_async_close_stops_ws_manager():
+def test_async_close_stops_events_manager():
     async def _run():
         client = AsyncSmplClient(api_key="sk_api_test", environment="test")
-        with patch.object(SharedWebSocket, "start"):
-            ws = client._ensure_ws()
+        with patch.object(EventStream, "start"):
+            ws = client._ensure_events()
         with patch.object(ws, "stop"):
             await client.close()
             ws.stop.assert_called_once()
-        assert client._ws_manager is None
+        assert client._events_manager is None
 
     asyncio.run(_run())
 
@@ -137,11 +137,11 @@ def test_smpl_client_no_connect_method():
 def test_wait_until_ready_returns_when_connected():
     client = SmplClient(api_key="sk_api_test", environment="test")
     with (
-        patch.object(SharedWebSocket, "start"),
+        patch.object(EventStream, "start"),
         patch.object(client.flags, "_ensure_connected"),
         patch.object(client.config, "_ensure_connected"),
     ):
-        ws = client._ensure_ws()
+        ws = client._ensure_events()
         ws._connection_status = "connected"
         client.wait_until_ready(timeout=1.0)
         client.flags._ensure_connected.assert_called_once()
@@ -155,13 +155,13 @@ def test_wait_until_ready_raises_on_timeout():
 
     client = SmplClient(api_key="sk_api_test", environment="test")
     with (
-        patch.object(SharedWebSocket, "start"),
+        patch.object(EventStream, "start"),
         patch.object(client.flags, "_ensure_connected"),
         patch.object(client.config, "_ensure_connected"),
     ):
-        ws = client._ensure_ws()
+        ws = client._ensure_events()
         ws._connection_status = "disconnected"
-        with _pytest.raises(SmplTimeoutError, match="websocket did not connect"):
+        with _pytest.raises(SmplTimeoutError, match="stream did not connect"):
             client.wait_until_ready(timeout=0.1)
 
 
@@ -169,11 +169,11 @@ def test_async_wait_until_ready_returns_when_connected():
     async def _run():
         client = AsyncSmplClient(api_key="sk_api_test", environment="test")
         with (
-            patch.object(SharedWebSocket, "start"),
+            patch.object(EventStream, "start"),
             patch.object(client.flags, "_ensure_connected", new=AsyncMock()),
             patch.object(client.config, "_ensure_connected", new=AsyncMock()),
         ):
-            ws = client._ensure_ws()
+            ws = client._ensure_events()
             ws._connection_status = "connected"
             await client.wait_until_ready(timeout=1.0)
             client.flags._ensure_connected.assert_awaited_once()
@@ -190,13 +190,13 @@ def test_async_wait_until_ready_raises_on_timeout():
     async def _run():
         client = AsyncSmplClient(api_key="sk_api_test", environment="test")
         with (
-            patch.object(SharedWebSocket, "start"),
+            patch.object(EventStream, "start"),
             patch.object(client.flags, "_ensure_connected", new=AsyncMock()),
             patch.object(client.config, "_ensure_connected", new=AsyncMock()),
         ):
-            ws = client._ensure_ws()
+            ws = client._ensure_events()
             ws._connection_status = "disconnected"
-            with _pytest.raises(SmplTimeoutError, match="websocket did not connect"):
+            with _pytest.raises(SmplTimeoutError, match="stream did not connect"):
                 await client.wait_until_ready(timeout=0.1)
 
     asyncio.run(_run())
@@ -436,15 +436,15 @@ def test_smpl_client_custom_base_domain():
 
 
 def test_smpl_client_custom_domain_ws_url():
-    """_ensure_ws uses the computed app URL."""
+    """_ensure_events uses the computed app URL."""
     client = SmplClient(
         api_key="sk_api_test",
         environment="test",
         base_domain="localhost",
         scheme="http",
     )
-    with patch.object(SharedWebSocket, "start"):
-        ws = client._ensure_ws()
+    with patch.object(EventStream, "start"):
+        ws = client._ensure_events()
     assert ws._app_base_url == "http://app.localhost"
 
 
@@ -473,15 +473,15 @@ def test_async_smpl_client_custom_base_domain():
 
 
 def test_async_smpl_client_custom_domain_ws_url():
-    """AsyncSmplClient _ensure_ws uses the computed app URL."""
+    """AsyncSmplClient _ensure_events uses the computed app URL."""
     client = AsyncSmplClient(
         api_key="sk_api_test",
         environment="test",
         base_domain="localhost",
         scheme="http",
     )
-    with patch.object(SharedWebSocket, "start"):
-        ws = client._ensure_ws()
+    with patch.object(EventStream, "start"):
+        ws = client._ensure_events()
     assert ws._app_base_url == "http://app.localhost"
 
 
@@ -514,7 +514,7 @@ def test_async_smpl_client_debug_enables_logger():
 
 
 def test_async_logging_client_stores_logging_base_url():
-    """AsyncLoggingClient stores logging_base_url for WS refresh thread."""
+    """AsyncLoggingClient stores logging_base_url for the event-refresh thread."""
     client = AsyncSmplClient(
         api_key="sk_api_test",
         environment="test",

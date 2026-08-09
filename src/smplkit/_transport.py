@@ -26,8 +26,8 @@ try:
 except ImportError:
     _sdk_version = "0.0.0"  # Fallback for source-tree runs before any build
 
-# Default User-Agent for every outbound request — HTTP and the WebSocket
-# handshake. The platform sits behind a WAF that rejects requests carrying
+# Default User-Agent for every outbound request — HTTP and the live
+# event stream. The platform sits behind a WAF that rejects requests carrying
 # no User-Agent, and an SDK-identifying value surfaces SDK + version in
 # access logs. Computed once at import.
 SDK_USER_AGENT = f"smplkit-sdk-python/{_sdk_version}"
@@ -67,7 +67,7 @@ class _ServiceTransports:
 
     Construction is side-effect-free: each transport connects lazily on its
     first call. ``app_url`` is carried alongside so the account settings
-    client (which uses httpx directly) and the WebSocket can reach the app
+    client (which uses httpx directly) and the event stream can reach the app
     service. ``close`` / ``aclose`` tear down the underlying httpx pools.
     """
 

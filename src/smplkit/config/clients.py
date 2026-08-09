@@ -12,17 +12,17 @@ and jobs clients expose their full surface from one class:
   (an ad-hoc resolved read), ``bind`` (a live Pydantic/dict binding),
   ``on_change``, and ``refresh``. The first live call transparently flushes
   discovery, fetches and resolves every config into the local cache, and
-  opens the live-updates WebSocket — no explicit install step.
+  opens the live-updates stream — no explicit install step.
 
 The client supports two construction shapes:
 
 * **Wired** into :class:`smplkit.SmplClient` — borrows the parent's config
   transport for both runtime fetch and CRUD and the parent's shared
-  WebSocket for the live channel. This is the common path.
+  event stream for the live channel. This is the common path.
 * **Standalone** — ``ConfigClient(api_key=..., base_url=..., ...)`` builds
   and owns its own config transport, and on first live use opens and owns
-  its own WebSocket. ``close()`` / ``aclose()`` tears down only the owned
-  transport and owned WebSocket.
+  its own event stream. ``close()`` / ``aclose()`` tears down only the owned
+  transport and owned event stream.
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ from pydantic import BaseModel
 
 from smplkit._buffer import _CONFIG_BATCH_FLUSH_SIZE, _ConfigRegistrationBuffer
 from smplkit._config import _service_url, resolve_client_config
+from smplkit._events import EventStream
 from smplkit._generated.config.api.configs import (
     bulk_register_configs,
     create_config,
@@ -64,7 +65,6 @@ from smplkit._generated.config.types import UNSET as _CONFIG_UNSET
 from smplkit._helpers import PAGE_SIZE, key_to_display_name, paginate_async, paginate_sync
 from smplkit._resolver import resolve
 from smplkit._transport import with_default_user_agent
-from smplkit._ws import SharedWebSocket
 from smplkit.config.helpers import (
     _build_config_request_body,
     _resource_to_async_config,
@@ -85,7 +85,7 @@ if TYPE_CHECKING:
     from smplkit.clients import AsyncSmplClient, SmplClient
 
 logger = logging.getLogger("smplkit")
-ws_logger = logging.getLogger("smplkit.config.ws")
+events_logger = logging.getLogger("smplkit.config.events")
 
 # Type var for ``bind()``: bound widens to ``BaseModel | dict[str, Any]``
 # so the IDE preserves the caller's exact type — Pydantic users see their
@@ -173,7 +173,7 @@ def _config_transport(
     (``~/.smplkit`` / env vars / defaults). ``environment`` and ``service``
     resolve through the same chain (constructor kwarg wins). The app base
     URL is returned alongside so a standalone client can open its own
-    WebSocket against the event gateway.
+    event stream against the event gateway.
     """
     cfg = resolve_client_config(
         profile=profile,
@@ -422,7 +422,7 @@ class ConfigChangeEvent:
         item_key: The item key within the config that changed.
         old_value: The previous value.
         new_value: The updated value.
-        source: How the change was delivered (``"websocket"`` or ``"manual"``).
+        source: How the change was delivered (``"push"`` or ``"manual"``).
     """
 
     config_id: str
@@ -445,7 +445,7 @@ class LiveConfigProxy:
     attempt raises.
 
     For typed access via a Pydantic schema, use :meth:`ConfigClient.bind`
-    instead — bound instances stay live on the same WebSocket cache, with
+    instead — bound instances stay live on the same live-updated cache, with
     attribute access typed by the Pydantic class.
 
     Note: customer config items whose names collide with ``Mapping`` method
@@ -580,7 +580,7 @@ class ConfigClient:
     discovery) is pure CRUD. The live surface (``subscribe`` / ``get_value``
     / ``bind`` / ``on_change`` / ``refresh``) connects lazily on first use —
     the first call flushes discovery, fetches and resolves all configs into
-    the local cache, and opens the live-updates WebSocket. No explicit
+    the local cache, and opens the live-updates stream. No explicit
     install step is required.
 
     Args:
@@ -601,9 +601,9 @@ class ConfigClient:
         debug: Enable SDK debug logging.
         extra_headers: Extra headers attached to every request.
         streaming: When ``True`` (the default), the first live call opens a
-            WebSocket so config changes arrive live. Pass ``False`` for
+            live-updates stream so config changes arrive live. Pass ``False`` for
             stateless mode: the first live call still fetches and resolves
-            every config once, but no WebSocket and no background threads are
+            every config once, but no live-updates stream and no background threads are
             ever created — call :meth:`refresh` to re-fetch on demand. The
             right shape for serverless environments.
         parent: Internal — the owning :class:`smplkit.SmplClient`. Not for
@@ -671,8 +671,8 @@ class ConfigClient:
         self._connected = False
         self._cache_lock = threading.Lock()
         self._listeners: list[tuple[Callable[[ConfigChangeEvent], None], str | None, str | None]] = []
-        self._ws_manager: SharedWebSocket | None = None
-        self._owns_ws = False
+        self._events_manager: EventStream | None = None
+        self._owns_events = False
 
     # ------------------------------------------------------------------
     # Management surface: CRUD (no live connection)
@@ -915,29 +915,29 @@ class ConfigClient:
         return self._buffer.pending_count
 
     # ------------------------------------------------------------------
-    # Live surface: lazy connect + transport / WebSocket helpers
+    # Live surface: lazy connect + transport / event-stream helpers
     # ------------------------------------------------------------------
 
-    def _ensure_ws(self) -> SharedWebSocket:
-        """Return the shared WebSocket — the parent's when wired, else our own."""
+    def _ensure_events(self) -> EventStream:
+        """Return the shared event stream — the parent's when wired, else our own."""
         if self._parent is not None:
-            return self._parent._ensure_ws()
-        if self._ws_manager is None:
-            self._ws_manager = SharedWebSocket(
+            return self._parent._ensure_events()
+        if self._events_manager is None:
+            self._events_manager = EventStream(
                 app_base_url=self._app_base_url,
                 api_key=self._standalone_api_key,
                 metrics=self._metrics,
             )
-            self._ws_manager.start()
-            self._owns_ws = True
-        return self._ws_manager
+            self._events_manager.start()
+            self._owns_events = True
+        return self._events_manager
 
     def _ensure_connected(self) -> None:
         """Open the live connection to the running Smpl Config service.
 
         Flushes any buffered discovery declarations, fetches and resolves
         every config for the configured environment into the local cache,
-        opens the shared WebSocket, and subscribes to ``config_changed`` /
+        opens the shared event stream, and subscribes to ``config_changed`` /
         ``config_deleted`` / ``configs_changed`` events.
 
         Idempotent and internal — every live method calls it on first use, so
@@ -952,7 +952,7 @@ class ConfigClient:
         # the live channel surfaces before any fetch or state mutation. In
         # stateless mode (streaming=False) no socket is ever created and
         # refresh() re-fetches on demand.
-        ws = self._ensure_ws() if self._streaming else None
+        stream = self._ensure_events() if self._streaming else None
 
         # Flush any buffered discovery declarations BEFORE the initial fetch,
         # so newly-discovered configs appear in the cache on first read.
@@ -966,11 +966,12 @@ class ConfigClient:
         self._do_refresh("initial")
         self._connected = True
 
-        if ws is not None:
-            self._ws_manager = ws
-            ws.on("config_changed", self._handle_config_changed)
-            ws.on("config_deleted", self._handle_config_deleted)
-            ws.on("configs_changed", self._handle_configs_changed)
+        if stream is not None:
+            self._events_manager = stream
+            stream.on("config_changed", self._handle_config_changed)
+            stream.on("config_deleted", self._handle_config_deleted)
+            stream.on("configs_changed", self._handle_configs_changed)
+            stream.on_refetch(self._refetch_after_reconnect)
 
     def _fetch_all_configs(self) -> list[Config]:
         """List configs directly from the API for the runtime cache."""
@@ -1035,7 +1036,7 @@ class ConfigClient:
         values are authoritative and synced onto the bound object; if it is
         brand-new, the cache entry is seeded in-memory from the bound
         object's values resolved through its bound parent chain (no network
-        round-trip). On every WebSocket-delivered change thereafter the
+        round-trip). On every stream-delivered change thereafter the
         bound object is mutated in place — Pydantic instances via
         ``object.__setattr__``, dicts via ``__setitem__``. Readers always
         see the current resolved value with no proxy indirection.
@@ -1071,7 +1072,7 @@ class ConfigClient:
 
         parent_id = self._register_binding_declaration(id, config, parent)
 
-        # Register the binding BEFORE syncing so WebSocket dispatch finds it.
+        # Register the binding BEFORE syncing so event dispatch finds it.
         self._bindings[id] = config
         self._bound_parents[id] = parent_id
         self._seed_or_sync_binding(id, config)
@@ -1319,7 +1320,7 @@ class ConfigClient:
 
         A freshly-bound config lives only as a seed until it is flushed and
         fetched; without this, any cache rebuild (a manual refresh, or a
-        WebSocket event for another config) would drop it. Server-present
+        change event for another config) would drop it. Server-present
         configs are already in ``new_cache`` and are authoritative — only
         bound ids missing from it are re-seeded.
         """
@@ -1435,7 +1436,7 @@ class ConfigClient:
                         )
 
     # ------------------------------------------------------------------
-    # Internal: event handlers (called by SharedWebSocket)
+    # Internal: event handlers (called by EventStream)
     # ------------------------------------------------------------------
 
     def _rebuild_resolved_cache(self, raw_cache: dict[str, Config], source: str) -> None:
@@ -1494,9 +1495,9 @@ class ConfigClient:
                 return
             raw_cache[key] = cfg
             self._ensure_ancestors_cached(raw_cache)
-            self._rebuild_resolved_cache(raw_cache, source="websocket")
+            self._rebuild_resolved_cache(raw_cache, source="push")
         except Exception:
-            ws_logger.error("Failed to handle config_changed for %r after WS event", key, exc_info=True)
+            events_logger.error("Failed to handle config_changed for %r after event", key, exc_info=True)
 
     def _handle_config_deleted(self, data: dict[str, Any]) -> None:
         key = data.get("id")
@@ -1507,13 +1508,21 @@ class ConfigClient:
             raw_cache = dict(self._raw_config_cache)
         if raw_cache.pop(key, None) is None:
             return
-        self._rebuild_resolved_cache(raw_cache, source="websocket")
+        self._rebuild_resolved_cache(raw_cache, source="push")
 
     def _handle_configs_changed(self, data: dict[str, Any]) -> None:
         try:
-            self._do_refresh("websocket")
+            self._do_refresh("push")
         except Exception:
-            ws_logger.error("Failed to refresh configs after WS event", exc_info=True)
+            events_logger.error("Failed to refresh configs after event", exc_info=True)
+
+    def _refetch_after_reconnect(self) -> None:
+        """Full config refetch after the live-updates stream reconnects.
+
+        Reuses the bulk-refresh path so change listeners fire only for keys
+        whose resolved state actually changed while the stream was down.
+        """
+        self._handle_configs_changed({})
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -1522,15 +1531,15 @@ class ConfigClient:
     def close(self) -> None:
         """Release resources — only those this client owns.
 
-        Tears down the owned WebSocket (opened by a standalone client on
+        Tears down the owned event stream (opened by a standalone client on
         first live use) and the owned HTTP transport (standalone
         construction). A wired client borrows the parent's transport and
-        WebSocket and closes neither.
+        event stream and closes neither.
         """
-        if self._owns_ws and self._ws_manager is not None:
-            self._ws_manager.stop()
-            self._ws_manager = None
-            self._owns_ws = False
+        if self._owns_events and self._events_manager is not None:
+            self._events_manager.stop()
+            self._events_manager = None
+            self._owns_events = False
         if self._owns_transport:
             client = self._http._client
             if client is not None:
@@ -1551,7 +1560,7 @@ class AsyncConfigClient:
     ``await``. The live surface (``subscribe`` / ``get_value`` / ``bind`` /
     ``on_change`` / ``refresh``) connects lazily on first use — the first
     live call (awaited) flushes discovery, fetches and resolves all configs,
-    and opens the WebSocket. No explicit install step is required.
+    and opens the live-updates stream. No explicit install step is required.
     """
 
     def __init__(
@@ -1607,8 +1616,8 @@ class AsyncConfigClient:
         self._connected = False
         self._cache_lock = threading.Lock()
         self._listeners: list[tuple[Callable[[ConfigChangeEvent], None], str | None, str | None]] = []
-        self._ws_manager: SharedWebSocket | None = None
-        self._owns_ws = False
+        self._events_manager: EventStream | None = None
+        self._owns_events = False
 
     # ------------------------------------------------------------------
     # Management surface: CRUD (no live connection)
@@ -1865,22 +1874,22 @@ class AsyncConfigClient:
         return self._buffer.pending_count
 
     # ------------------------------------------------------------------
-    # Live surface: lazy connect + transport / WebSocket helpers
+    # Live surface: lazy connect + transport / event-stream helpers
     # ------------------------------------------------------------------
 
-    def _ensure_ws(self) -> SharedWebSocket:
-        """Return the shared WebSocket — the parent's when wired, else our own."""
+    def _ensure_events(self) -> EventStream:
+        """Return the shared event stream — the parent's when wired, else our own."""
         if self._parent is not None:
-            return self._parent._ensure_ws()
-        if self._ws_manager is None:
-            self._ws_manager = SharedWebSocket(
+            return self._parent._ensure_events()
+        if self._events_manager is None:
+            self._events_manager = EventStream(
                 app_base_url=self._app_base_url,
                 api_key=self._standalone_api_key,
                 metrics=self._metrics,
             )
-            self._ws_manager.start()
-            self._owns_ws = True
-        return self._ws_manager
+            self._events_manager.start()
+            self._owns_events = True
+        return self._events_manager
 
     async def _ensure_connected(self) -> None:
         """Open the live connection to the running Smpl Config service (async).
@@ -1898,7 +1907,7 @@ class AsyncConfigClient:
         # the live channel surfaces before any fetch or state mutation. In
         # stateless mode (streaming=False) no socket is ever created and
         # refresh() re-fetches on demand.
-        ws = self._ensure_ws() if self._streaming else None
+        stream = self._ensure_events() if self._streaming else None
 
         try:
             await self.flush()
@@ -1908,11 +1917,12 @@ class AsyncConfigClient:
         await self._do_refresh("initial")
         self._connected = True
 
-        if ws is not None:
-            self._ws_manager = ws
-            ws.on("config_changed", self._handle_config_changed)
-            ws.on("config_deleted", self._handle_config_deleted)
-            ws.on("configs_changed", self._handle_configs_changed)
+        if stream is not None:
+            self._events_manager = stream
+            stream.on("config_changed", self._handle_config_changed)
+            stream.on("config_deleted", self._handle_config_deleted)
+            stream.on("configs_changed", self._handle_configs_changed)
+            stream.on_refetch(self._refetch_after_reconnect)
 
     async def _fetch_all_configs_async(self) -> list[AsyncConfig]:
         async def fetch_page(page_number: int, page_size: int) -> list[AsyncConfig]:
@@ -2210,7 +2220,7 @@ class AsyncConfigClient:
 
         A freshly-bound config lives only as a seed until it is flushed and
         fetched; without this, any cache rebuild (a manual refresh, or a
-        WebSocket event for another config) would drop it. Server-present
+        change event for another config) would drop it. Server-present
         configs are already in ``new_cache`` and are authoritative — only
         bound ids missing from it are re-seeded.
         """
@@ -2325,7 +2335,7 @@ class AsyncConfigClient:
                         )
 
     # ------------------------------------------------------------------
-    # Internal: event handlers (called by SharedWebSocket)
+    # Internal: event handlers (called by EventStream)
     # ------------------------------------------------------------------
 
     def _rebuild_resolved_cache(self, raw_cache: dict[str, AsyncConfig], source: str) -> None:
@@ -2335,7 +2345,7 @@ class AsyncConfigClient:
         values too — so whenever ``raw_cache`` is mutated (config added, updated,
         or deleted), every config gets re-resolved against the new snapshot.
 
-        Sync-shaped because the WS dispatch thread is sync; ``_build_chain_sync``
+        Sync-shaped because the event dispatch thread is sync; ``_build_chain_sync``
         avoids any awaits and works against the already-loaded models.
         """
         environment = self._environment
@@ -2351,7 +2361,7 @@ class AsyncConfigClient:
         self._fire_change_listeners(old_cache, new_cache, source=source)
 
     def _fetch_config_sync(self, config_id: str) -> AsyncConfig | None:
-        """Fetch a single config synchronously — the WS dispatch thread is sync."""
+        """Fetch a single config synchronously — the event dispatch thread is sync."""
         response = get_config.sync_detailed(config_id, client=self._http)
         _check_response_status(response.status_code, response.content)
         if response.parsed is None or not hasattr(response.parsed, "data"):
@@ -2388,9 +2398,9 @@ class AsyncConfigClient:
                 return
             raw_cache[key] = cfg
             self._ensure_ancestors_cached(raw_cache)
-            self._rebuild_resolved_cache(raw_cache, source="websocket")
+            self._rebuild_resolved_cache(raw_cache, source="push")
         except Exception:
-            ws_logger.error("Failed to handle config_changed for %r after WS event", key, exc_info=True)
+            events_logger.error("Failed to handle config_changed for %r after event", key, exc_info=True)
 
     def _handle_config_deleted(self, data: dict[str, Any]) -> None:
         key = data.get("id")
@@ -2401,7 +2411,7 @@ class AsyncConfigClient:
             raw_cache = dict(self._raw_config_cache)
         if raw_cache.pop(key, None) is None:
             return
-        self._rebuild_resolved_cache(raw_cache, source="websocket")
+        self._rebuild_resolved_cache(raw_cache, source="push")
 
     def _handle_configs_changed(self, data: dict[str, Any]) -> None:
         try:
@@ -2422,9 +2432,17 @@ class AsyncConfigClient:
                     break
                 page += 1
             raw_cache = {m.id: m for m in models}
-            self._rebuild_resolved_cache(raw_cache, source="websocket")
+            self._rebuild_resolved_cache(raw_cache, source="push")
         except Exception:
-            ws_logger.error("Failed to refresh configs after WS event", exc_info=True)
+            events_logger.error("Failed to refresh configs after event", exc_info=True)
+
+    def _refetch_after_reconnect(self) -> None:
+        """Full config refetch after the live-updates stream reconnects.
+
+        Reuses the bulk-refresh path so change listeners fire only for keys
+        whose resolved state actually changed while the stream was down.
+        """
+        self._handle_configs_changed({})
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -2433,15 +2451,15 @@ class AsyncConfigClient:
     async def close(self) -> None:
         """Release async resources — only those this client owns.
 
-        Tears down the owned WebSocket (opened by a standalone client on
+        Tears down the owned event stream (opened by a standalone client on
         first live use) and the owned async HTTP transport (standalone
         construction). A wired client borrows the parent's transport and
-        WebSocket and closes neither.
+        event stream and closes neither.
         """
-        if self._owns_ws and self._ws_manager is not None:
-            self._ws_manager.stop()
-            self._ws_manager = None
-            self._owns_ws = False
+        if self._owns_events and self._events_manager is not None:
+            self._events_manager.stop()
+            self._events_manager = None
+            self._owns_events = False
         if self._owns_transport:
             ac = self._http._async_client
             if ac is not None:

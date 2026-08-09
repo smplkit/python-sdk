@@ -3,7 +3,7 @@
 - ``_ConfigRegistrationBuffer`` (mgmt buffer)
 - ``ConfigClient.bind`` (declarative Pydantic-instance binding)
 - Pydantic introspection helpers (instance walk, ``model_fields_set``)
-- In-place mutation of bound instances via WebSocket dispatch
+- In-place mutation of bound instances via event dispatch
 - Pre-connect flush hook
 """
 
@@ -1047,7 +1047,7 @@ class TestBindSeedsCacheSync:
 
     def test_merge_pending_seeds_survives_cache_rebuild(self):
         # A bound-but-unflushed config must survive a cache rebuild (e.g. a
-        # WebSocket event for another config) that omits it.
+        # change event for another config) that omits it.
         client = self._connected_client()
         with patch.object(client.config, "register_config"):
             with patch.object(client.config, "register_config_item"):
@@ -1124,7 +1124,7 @@ class TestBoundInstanceMutation:
         # Simulate a server-side value bump.
         old_cache = {"billing": {"max_seats": 5}}
         new_cache = {"billing": {"max_seats": 50}}
-        client.config._fire_change_listeners(old_cache, new_cache, source="websocket")
+        client.config._fire_change_listeners(old_cache, new_cache, source="push")
         assert instance.max_seats == 50
 
     def test_fire_change_listeners_fires_user_callback_after_mutation(self):
@@ -1145,12 +1145,12 @@ class TestBoundInstanceMutation:
 
         old_cache = {"billing": {"max_seats": 5}}
         new_cache = {"billing": {"max_seats": 50}}
-        client.config._fire_change_listeners(old_cache, new_cache, source="websocket")
+        client.config._fire_change_listeners(old_cache, new_cache, source="push")
         assert observed == [50]
 
 
 class TestBoundDictMutation:
-    """WebSocket dispatch path for dict-bound configs."""
+    """Event dispatch path for dict-bound configs."""
 
     def test_fire_change_listeners_mutates_bound_dict(self):
         client = _new_sync_client()
@@ -1163,7 +1163,7 @@ class TestBoundDictMutation:
                     client.config.bind("db", payload)
         old_cache = {"db": {"timeout": 30}}
         new_cache = {"db": {"timeout": 120}}
-        client.config._fire_change_listeners(old_cache, new_cache, source="websocket")
+        client.config._fire_change_listeners(old_cache, new_cache, source="push")
         assert payload["timeout"] == 120
 
 
@@ -1178,7 +1178,7 @@ class TestPreConnectFlush:
         with patch.object(client.config, "flush") as flush:
             with patch.object(client.config, "_do_refresh"):
                 with patch.object(client.config, "_parent") as parent:
-                    parent._ensure_ws.return_value = MagicMock()
+                    parent._ensure_events.return_value = MagicMock()
                     client.config._ensure_connected()
         assert flush.called
 
@@ -1187,7 +1187,7 @@ class TestPreConnectFlush:
         with patch.object(client.config, "flush", side_effect=RuntimeError("boom")):
             with patch.object(client.config, "_do_refresh"):
                 with patch.object(client.config, "_parent") as parent:
-                    parent._ensure_ws.return_value = MagicMock()
+                    parent._ensure_events.return_value = MagicMock()
                     with caplog.at_level(logging.WARNING, logger="smplkit"):
                         client.config._ensure_connected()
         assert any("Config discovery flush before connect" in r.message for r in caplog.records)
@@ -1329,7 +1329,7 @@ class TestBindAsync:
         asyncio.run(_run())
         old_cache = {"billing": {"max_seats": 5}}
         new_cache = {"billing": {"max_seats": 50}}
-        client.config._fire_change_listeners(old_cache, new_cache, source="websocket")
+        client.config._fire_change_listeners(old_cache, new_cache, source="push")
         assert instance.max_seats == 50
 
     def test_subscribe_raises_not_found(self):
@@ -1355,7 +1355,7 @@ class TestBindAsync:
 
                     refresh.side_effect = noop_refresh
                     with patch.object(client.config, "_parent") as parent:
-                        parent._ensure_ws.return_value = MagicMock()
+                        parent._ensure_events.return_value = MagicMock()
                         await client.config._ensure_connected()
             assert flush.called
 
@@ -1376,7 +1376,7 @@ class TestBindAsync:
 
                     refresh.side_effect = noop_refresh
                     with patch.object(client.config, "_parent") as parent:
-                        parent._ensure_ws.return_value = MagicMock()
+                        parent._ensure_events.return_value = MagicMock()
                         with caplog.at_level(logging.WARNING, logger="smplkit"):
                             await client.config._ensure_connected()
             assert any("Config discovery flush before connect" in r.message for r in caplog.records)
@@ -1495,7 +1495,7 @@ class TestBindDictAsync:
         asyncio.run(_run())
         old_cache = {"db": {"timeout": 30}}
         new_cache = {"db": {"timeout": 120}}
-        client.config._fire_change_listeners(old_cache, new_cache, source="websocket")
+        client.config._fire_change_listeners(old_cache, new_cache, source="push")
         assert payload["timeout"] == 120
 
 

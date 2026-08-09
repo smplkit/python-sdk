@@ -1220,7 +1220,7 @@ class TestCheckResponseStatus:
 
 
 # ---------------------------------------------------------------------------
-# WebSocket event handling
+# Live event handling
 # ---------------------------------------------------------------------------
 
 
@@ -1254,7 +1254,7 @@ def _make_group_response(key="db-loggers", level="WARN", parent_id=None):
     return resp
 
 
-class TestWebSocketEventHandling:
+class TestEventHandling:
     @patch("smplkit.logging.clients.list_log_groups.sync_detailed")
     @patch("smplkit.logging.clients.list_loggers.sync_detailed")
     @patch("smplkit.logging.clients.bulk_register_loggers.sync_detailed")
@@ -1270,7 +1270,7 @@ class TestWebSocketEventHandling:
 
         client = _make_logging_client()
         mock_ws = MagicMock()
-        client._parent._ensure_ws.return_value = mock_ws
+        client._parent._ensure_events.return_value = mock_ws
 
         client.install()
 
@@ -1285,11 +1285,37 @@ class TestWebSocketEventHandling:
         }
         client._close()
 
+    @patch("smplkit.logging.clients.list_log_groups.sync_detailed")
+    @patch("smplkit.logging.clients.list_loggers.sync_detailed")
+    @patch("smplkit.logging.clients.bulk_register_loggers.sync_detailed")
+    @patch("smplkit.logging.clients._auto_load_adapters")
+    def test_connect_registers_refetch_callback(self, mock_auto_load, mock_bulk, mock_loggers, mock_groups):
+        """Install registers the reconnect-refetch hook, which reuses the bulk-refresh path."""
+        mock_adapter = MagicMock()
+        mock_adapter.discover.return_value = []
+        mock_auto_load.return_value = [mock_adapter]
+        mock_bulk.return_value = _ok_response()
+        mock_loggers.return_value = _ok_response(_make_list_parsed([]))
+        mock_groups.return_value = _ok_response(_make_list_parsed([]))
+
+        client = _make_logging_client()
+        mock_ws = MagicMock()
+        client._parent._ensure_events.return_value = mock_ws
+
+        client.install()
+
+        mock_ws.on_refetch.assert_called_once_with(client._refetch_after_reconnect)
+        with patch.object(client, "_handle_loggers_changed") as mock_bulk_refresh:
+            client._refetch_after_reconnect()
+            mock_bulk_refresh.assert_called_once_with({})
+        client._close()
+        mock_ws.off_refetch.assert_called_once_with(client._refetch_after_reconnect)
+
     def test_close_deregisters_ws_handlers(self):
         """_close calls off() for all five events on the ws manager."""
         client = _make_logging_client()
         mock_ws = MagicMock()
-        client._ws_manager = mock_ws
+        client._events_manager = mock_ws
 
         client._close()
 
@@ -1302,7 +1328,7 @@ class TestWebSocketEventHandling:
             "group_deleted",
             "loggers_changed",
         }
-        assert client._ws_manager is None
+        assert client._events_manager is None
 
     @patch("smplkit.logging.clients.get_logger.sync_detailed")
     def test_handle_logger_changed_scoped_fetch_and_fires(self, mock_get):
@@ -1323,7 +1349,7 @@ class TestWebSocketEventHandling:
         listener.assert_called_once()
         event = listener.call_args[0][0]
         assert event.id == "sqlalchemy.engine"
-        assert event.source == "websocket"
+        assert event.source == "push"
         assert event.level == "INFO"
 
     @patch("smplkit.logging.clients.get_logger.sync_detailed")
@@ -1507,10 +1533,10 @@ class TestWebSocketEventHandling:
     def test_logger_change_event_repr(self):
         from smplkit.logging.clients import LoggerChangeEvent
 
-        event = LoggerChangeEvent(id="sqlalchemy.engine", level="DEBUG", source="websocket")
+        event = LoggerChangeEvent(id="sqlalchemy.engine", level="DEBUG", source="push")
         r = repr(event)
         assert "sqlalchemy.engine" in r
-        assert "websocket" in r
+        assert "push" in r
         assert "DEBUG" in r
 
 
@@ -1668,13 +1694,13 @@ class TestListenerFanoutDiagnostics:
         listener = MagicMock()
         client._global_listeners.append(listener)
         # Pre is empty, so any current level counts as a delta — apply and fire.
-        client._apply_deltas_and_fire({}, "websocket")
+        client._apply_deltas_and_fire({}, "push")
         # Adapter's apply_level was called and raised; fire still happened.
         bad_adapter.apply_level.assert_called_once()
         listener.assert_called_once()
 
     def test_refresh_fires_with_source_manual(self):
-        """refresh() runs the delta path with source='manual' (not 'websocket')."""
+        """refresh() runs the delta path with source='manual' (not 'push')."""
         client = _make_logging_client()
         client._connected = True
         client._name_map["app.db"] = "app.db"

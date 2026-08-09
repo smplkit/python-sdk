@@ -129,8 +129,8 @@ class TestMetricsReporterAccumulation:
 class TestMetricsReporterGauge:
     def test_gauge_replaces_value(self):
         reporter = _make_reporter()
-        reporter.record_gauge("platform.websocket_connections", 1, unit="connections")
-        reporter.record_gauge("platform.websocket_connections", 0, unit="connections")
+        reporter.record_gauge("platform.event_connections", 1, unit="connections")
+        reporter.record_gauge("platform.event_connections", 0, unit="connections")
         key = next(iter(reporter._gauges))
         assert reporter._gauges[key].value == 0
         reporter.close()
@@ -138,23 +138,23 @@ class TestMetricsReporterGauge:
     def test_gauge_separate_from_counters(self):
         reporter = _make_reporter()
         reporter.record("flags.evaluations")
-        reporter.record_gauge("platform.websocket_connections", 1)
+        reporter.record_gauge("platform.event_connections", 1)
         assert len(reporter._counters) == 1
         assert len(reporter._gauges) == 1
         reporter.close()
 
     def test_gauge_unit_first_write_wins(self):
         reporter = _make_reporter()
-        reporter.record_gauge("platform.websocket_connections", 1, unit="connections")
-        reporter.record_gauge("platform.websocket_connections", 0, unit="other")
+        reporter.record_gauge("platform.event_connections", 1, unit="connections")
+        reporter.record_gauge("platform.event_connections", 0, unit="other")
         key = next(iter(reporter._gauges))
         assert reporter._gauges[key].unit == "connections"
         reporter.close()
 
     def test_gauge_unit_set_on_first_non_none(self):
         reporter = _make_reporter()
-        reporter.record_gauge("platform.websocket_connections", 1)
-        reporter.record_gauge("platform.websocket_connections", 0, unit="connections")
+        reporter.record_gauge("platform.event_connections", 1)
+        reporter.record_gauge("platform.event_connections", 0, unit="connections")
         key = next(iter(reporter._gauges))
         assert reporter._gauges[key].unit == "connections"
         reporter.close()
@@ -199,14 +199,14 @@ class TestMetricsReporterFlush:
         reporter._http_client.get_httpx_client.return_value = mock_httpx
 
         reporter.record("flags.evaluations", 1, unit="evaluations")
-        reporter.record_gauge("platform.websocket_connections", 1, unit="connections")
+        reporter.record_gauge("platform.event_connections", 1, unit="connections")
         reporter._flush()
 
         payload = json.loads(mock_httpx.post.call_args[1]["content"])
         assert len(payload["data"]) == 2
 
         names = {e["attributes"]["name"] for e in payload["data"]}
-        assert names == {"flags.evaluations", "platform.websocket_connections"}
+        assert names == {"flags.evaluations", "platform.event_connections"}
         reporter.close()
 
     def test_flush_resets_counters(self):
@@ -215,7 +215,7 @@ class TestMetricsReporterFlush:
         reporter._http_client.get_httpx_client.return_value = mock_httpx
 
         reporter.record("flags.evaluations")
-        reporter.record_gauge("platform.websocket_connections", 1)
+        reporter.record_gauge("platform.event_connections", 1)
         reporter._flush()
 
         assert reporter._counters == {}
@@ -449,8 +449,8 @@ class TestAsyncMetricsReporterAccumulation:
 
     def test_gauge_replaces(self):
         reporter = _make_async_reporter()
-        reporter.record_gauge("platform.websocket_connections", 1, unit="connections")
-        reporter.record_gauge("platform.websocket_connections", 0, unit="connections")
+        reporter.record_gauge("platform.event_connections", 1, unit="connections")
+        reporter.record_gauge("platform.event_connections", 0, unit="connections")
 
         key = next(iter(reporter._gauges))
         assert reporter._gauges[key].value == 0
@@ -680,16 +680,16 @@ class TestAsyncMetricsReporterThreadSafety:
 class TestAsyncMetricsReporterGauge:
     def test_gauge_unit_first_write_wins(self):
         reporter = _make_async_reporter()
-        reporter.record_gauge("platform.websocket_connections", 1, unit="connections")
-        reporter.record_gauge("platform.websocket_connections", 0, unit="other")
+        reporter.record_gauge("platform.event_connections", 1, unit="connections")
+        reporter.record_gauge("platform.event_connections", 0, unit="other")
         key = next(iter(reporter._gauges))
         assert reporter._gauges[key].unit == "connections"
         asyncio.run(reporter.close())
 
     def test_gauge_unit_set_on_first_non_none(self):
         reporter = _make_async_reporter()
-        reporter.record_gauge("platform.websocket_connections", 1)
-        reporter.record_gauge("platform.websocket_connections", 0, unit="connections")
+        reporter.record_gauge("platform.event_connections", 1)
+        reporter.record_gauge("platform.event_connections", 0, unit="connections")
         key = next(iter(reporter._gauges))
         assert reporter._gauges[key].unit == "connections"
         asyncio.run(reporter.close())
@@ -903,23 +903,23 @@ class TestConfigInstrumentation:
 
 
 # ===================================================================
-# Integration: WebSocket instrumentation
+# Integration: event-stream instrumentation
 # ===================================================================
 
 
-class TestWebSocketInstrumentation:
+class TestEventStreamInstrumentation:
     def test_ws_accepts_metrics(self):
-        from smplkit._ws import SharedWebSocket
+        from smplkit._events import EventStream
 
         metrics = _make_reporter()
-        ws = SharedWebSocket(app_base_url="https://app.smplkit.com", api_key="sk_test", metrics=metrics)
+        ws = EventStream(app_base_url="https://app.smplkit.com", api_key="sk_test", metrics=metrics)
         assert ws._metrics is metrics
         metrics.close()
 
     def test_ws_no_metrics(self):
-        from smplkit._ws import SharedWebSocket
+        from smplkit._events import EventStream
 
-        ws = SharedWebSocket(app_base_url="https://app.smplkit.com", api_key="sk_test")
+        ws = EventStream(app_base_url="https://app.smplkit.com", api_key="sk_test")
         assert ws._metrics is None
 
 
@@ -935,7 +935,7 @@ class TestPayloadFormat:
         reporter._http_client.get_httpx_client.return_value = mock_httpx
 
         reporter.record("flags.evaluations", 42, unit="evaluations", dimensions={"flag": "x"})
-        reporter.record_gauge("platform.websocket_connections", 1, unit="connections")
+        reporter.record_gauge("platform.event_connections", 1, unit="connections")
         reporter._flush()
 
         payload = json.loads(mock_httpx.post.call_args[1]["content"])

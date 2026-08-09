@@ -2,7 +2,7 @@
 
 These exercise the paths a ``LoggingClient(api_key=..., ...)`` takes when it is
 NOT wired into a ``SmplClient``: it builds and owns its own logging + app
-transports, opens and owns its own WebSocket on ``install()``, and tears down
+transports, opens and owns its own event stream on ``install()``, and tears down
 only what it owns on ``close()`` / ``aclose()``.
 """
 
@@ -74,11 +74,11 @@ class TestStandaloneConstruction:
 
         client = LoggingClient(api_key="sk_test", base_domain="example.test")
         fake_ws = MagicMock()
-        with patch("smplkit.logging.clients.SharedWebSocket", return_value=fake_ws) as ws_cls:
+        with patch("smplkit.logging.clients.EventStream", return_value=fake_ws) as ws_cls:
             client.install()
         ws_cls.assert_called_once()
-        assert client._owns_ws is True
-        assert client._ws_manager is fake_ws
+        assert client._owns_events is True
+        assert client._events_manager is fake_ws
         fake_ws.start.assert_called_once()
         client.close()
         fake_ws.stop.assert_called_once()
@@ -156,14 +156,14 @@ class TestStandaloneAsyncConstruction:
             client = AsyncLoggingClient(api_key="sk_test", base_domain="example.test")
             fake_ws = MagicMock()
             with (
-                patch("smplkit.logging.clients.SharedWebSocket", return_value=fake_ws) as ws_cls,
+                patch("smplkit.logging.clients.EventStream", return_value=fake_ws) as ws_cls,
                 patch("smplkit.logging.clients._auto_load_adapters", return_value=[]),
                 patch.object(client, "_flush_bulk_async", new_callable=AsyncMock),
                 patch.object(client, "_fetch_and_apply", new_callable=AsyncMock),
             ):
                 await client.install()
             ws_cls.assert_called_once()
-            assert client._owns_ws is True
+            assert client._owns_events is True
             assert client._connected is True
             await client.aclose()
             fake_ws.stop.assert_called_once()

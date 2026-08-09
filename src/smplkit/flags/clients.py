@@ -14,20 +14,20 @@ audit, and jobs clients expose their full surface from one class:
   ``number_flag`` / ``json_flag``) whose ``.get()`` evaluates against the
   cached definitions, plus ``refresh`` / ``stats`` / ``on_change``. The
   first live call transparently flushes discovery, fetches all flag
-  definitions into the local cache, and opens the live-updates WebSocket —
+  definitions into the local cache, and opens the live-updates stream —
   no explicit install step.
 
 The client supports two construction shapes:
 
 * **Wired** into :class:`smplkit.SmplClient` — borrows the parent's flags
-  transport for both runtime fetch and CRUD, the parent's shared WebSocket
+  transport for both runtime fetch and CRUD, the parent's shared event stream
   for the live channel, and ``client.platform.contexts`` for
   evaluation-context registration. This is the common path.
 * **Standalone** — ``FlagsClient(api_key=..., base_url=..., ...)`` builds
   and owns its own flags transport and a contexts client (against its own
-  app transport), and on first live use opens and owns its own WebSocket.
+  app transport), and on first live use opens and owns its own event stream.
   ``close()`` / ``aclose()`` tears down only the owned transports and owned
-  WebSocket.
+  event stream.
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING, Any
 
 from smplkit._buffer import _FLAG_BATCH_FLUSH_SIZE, _FlagRegistrationBuffer
 from smplkit._config import _service_url, resolve_client_config
+from smplkit._events import EventStream
 from smplkit._generated.app.client import AuthenticatedClient as _AppAuthClient
 from smplkit._generated.flags.api.flags import (
     bulk_register_flags,
@@ -57,7 +58,6 @@ from smplkit._generated.flags.models.flag_bulk_item import FlagBulkItem as _GenF
 from smplkit._generated.flags.models.flag_bulk_request import FlagBulkRequest as _GenFlagBulkRequest
 from smplkit._helpers import key_to_display_name, paginate_async, paginate_sync
 from smplkit._transport import with_default_user_agent
-from smplkit._ws import SharedWebSocket
 from smplkit.context import get_context as _get_request_context
 from smplkit.errors import (
     ConnectionError,
@@ -91,7 +91,7 @@ if TYPE_CHECKING:
     )
 
 logger = logging.getLogger("smplkit")
-ws_logger = logging.getLogger("smplkit.flags.ws")
+events_logger = logging.getLogger("smplkit.flags.events")
 
 _CACHE_MAX_SIZE = 10_000
 
@@ -196,7 +196,7 @@ def _flags_transport(
     resolve through the same chain (constructor kwarg wins). The app
     transport backs the standalone contexts client (evaluation-context
     registration); the app base URL is returned so a standalone client can
-    open its own WebSocket against the event gateway.
+    open its own event stream against the event gateway.
     """
     cfg = resolve_client_config(
         profile=profile,
@@ -312,7 +312,7 @@ class FlagsClient:
     ``string_flag`` / ``number_flag`` / ``json_flag`` / ``refresh`` /
     ``stats`` / ``on_change``) connects lazily on first use — the first call
     flushes discovery, fetches all flag definitions into the local cache, and
-    opens the live-updates WebSocket. No explicit install step is required.
+    opens the live-updates stream. No explicit install step is required.
 
     Args:
         api_key: API key. When omitted, resolved from ``SMPLKIT_API_KEY`` or
@@ -332,9 +332,9 @@ class FlagsClient:
         debug: Enable SDK debug logging.
         extra_headers: Extra headers attached to every request.
         streaming: When ``True`` (the default), the first live call opens a
-            WebSocket so flag changes arrive live. Pass ``False`` for
+            live-updates stream so flag changes arrive live. Pass ``False`` for
             stateless mode: the first live call still fetches every flag
-            definition once, but no WebSocket and no background threads are
+            definition once, but no live-updates stream and no background threads are
             ever created — call :meth:`refresh` to re-fetch on demand. The
             right shape for serverless environments.
         parent: Internal — the owning :class:`smplkit.SmplClient`. Not for
@@ -408,13 +408,13 @@ class FlagsClient:
         # Live-surface state.
         self._flag_store: dict[str, dict[str, Any]] = {}
         self._connected = False
-        self._ws_subscribed = False
+        self._events_subscribed = False
         self._cache = _ResolutionCache()
         self._handles: dict[str, Flag] = {}
         self._global_listeners: list[Callable[[FlagChangeEvent], None]] = []
         self._key_listeners: dict[str, list[Callable[[FlagChangeEvent], None]]] = {}
-        self._ws_manager: SharedWebSocket | None = None
-        self._owns_ws = False
+        self._events_manager: EventStream | None = None
+        self._owns_events = False
 
     def _close(self) -> None:
         """Release resources held by this client (alias for :meth:`close`)."""
@@ -730,28 +730,28 @@ class FlagsClient:
         )
 
     # ------------------------------------------------------------------
-    # Live surface: lazy connect + transport / WebSocket helpers
+    # Live surface: lazy connect + transport / event-stream helpers
     # ------------------------------------------------------------------
 
-    def _ensure_ws(self) -> SharedWebSocket:
-        """Return the shared WebSocket — the parent's when wired, else our own."""
+    def _ensure_events(self) -> EventStream:
+        """Return the shared event stream — the parent's when wired, else our own."""
         if self._parent is not None:
-            return self._parent._ensure_ws()
-        if self._ws_manager is None:
-            self._ws_manager = SharedWebSocket(
+            return self._parent._ensure_events()
+        if self._events_manager is None:
+            self._events_manager = EventStream(
                 app_base_url=self._app_base_url,
                 api_key=self._standalone_api_key,
                 metrics=self._metrics,
             )
-            self._ws_manager.start()
-            self._owns_ws = True
-        return self._ws_manager
+            self._events_manager.start()
+            self._owns_events = True
+        return self._events_manager
 
     def _ensure_connected(self) -> None:
         """Open the live connection to the running Smpl Flags service.
 
         Flushes any buffered discovery declarations, fetches all flag
-        definitions into the local cache, opens the shared WebSocket, and
+        definitions into the local cache, opens the shared event stream, and
         subscribes to ``flag_changed`` / ``flag_deleted`` / ``flags_changed``
         events.
 
@@ -767,7 +767,7 @@ class FlagsClient:
         # the live channel surfaces before any fetch or state mutation. In
         # stateless mode (streaming=False) no socket is ever created and
         # refresh() re-fetches on demand.
-        ws = self._ensure_ws() if self._streaming else None
+        stream = self._ensure_events() if self._streaming else None
 
         # Flush discovered flags BEFORE fetching definitions so the fetch
         # reflects them. Items stay in the buffer until the POST succeeds.
@@ -780,12 +780,13 @@ class FlagsClient:
         self._cache.clear()
         self._connected = True
 
-        if ws is not None and not self._ws_subscribed:
-            self._ws_manager = ws
-            ws.on("flag_changed", self._handle_flag_changed)
-            ws.on("flag_deleted", self._handle_flag_deleted)
-            ws.on("flags_changed", self._handle_flags_changed)
-            self._ws_subscribed = True
+        if stream is not None and not self._events_subscribed:
+            self._events_manager = stream
+            stream.on("flag_changed", self._handle_flag_changed)
+            stream.on("flag_deleted", self._handle_flag_deleted)
+            stream.on("flags_changed", self._handle_flags_changed)
+            stream.on_refetch(self._refetch_after_reconnect)
+            self._events_subscribed = True
 
     # ------------------------------------------------------------------
     # Live surface: typed flag handles
@@ -979,7 +980,7 @@ class FlagsClient:
         return value
 
     # ------------------------------------------------------------------
-    # Internal: event handlers (called by SharedWebSocket)
+    # Internal: event handlers (called by EventStream)
     # ------------------------------------------------------------------
 
     def _handle_flag_changed(self, data: dict[str, Any]) -> None:
@@ -991,7 +992,7 @@ class FlagsClient:
         self._flag_store[key] = new_data
         self._cache.clear()
         if pre != new_data:
-            self._fire_change_listeners(key, "websocket")
+            self._fire_change_listeners(key, "push")
 
     def _handle_flag_deleted(self, data: dict[str, Any]) -> None:
         key = data.get("id")
@@ -1001,14 +1002,14 @@ class FlagsClient:
         self._flag_store.pop(key, None)
         self._cache.clear()
         if existed:
-            self._fire_change_listeners(key, "websocket", deleted=True)
+            self._fire_change_listeners(key, "push", deleted=True)
 
     def _handle_flags_changed(self, data: dict[str, Any]) -> None:
         pre_store = dict(self._flag_store)
         try:
             self._fetch_all_flags()
         except Exception:
-            ws_logger.error("Failed to refresh flags after flags_changed WS event", exc_info=True)
+            events_logger.error("Failed to refresh flags after flags_changed event", exc_info=True)
             return
         self._cache.clear()
         post_store = self._flag_store
@@ -1017,7 +1018,7 @@ class FlagsClient:
         if not changed:
             return
         # Global listener fires once
-        first_event = FlagChangeEvent(id=changed[0], source="websocket")
+        first_event = FlagChangeEvent(id=changed[0], source="push")
         for cb in self._global_listeners:
             try:
                 cb(first_event)
@@ -1026,12 +1027,20 @@ class FlagsClient:
         # Per-key listeners fire for each changed key
         for k in changed:
             deleted = k in pre_store and k not in post_store
-            event = FlagChangeEvent(id=k, source="websocket", deleted=deleted)
+            event = FlagChangeEvent(id=k, source="push", deleted=deleted)
             for cb in self._key_listeners.get(k, []):
                 try:
                     cb(event)
                 except Exception:
                     logger.error("Exception in id-scoped flags on_change listener", exc_info=True)
+
+    def _refetch_after_reconnect(self) -> None:
+        """Full flag refetch after the live-updates stream reconnects.
+
+        Reuses the bulk-refresh path so change listeners fire only for keys
+        whose resolved state actually changed while the stream was down.
+        """
+        self._handle_flags_changed({})
 
     # ------------------------------------------------------------------
     # Internal: flag store
@@ -1095,15 +1104,15 @@ class FlagsClient:
     def close(self) -> None:
         """Release resources — only those this client owns.
 
-        Tears down the owned WebSocket (standalone install) and the owned
+        Tears down the owned event stream (standalone install) and the owned
         flags + app HTTP transports (standalone construction). A wired client
-        borrows the parent's transport, WebSocket, and contexts client and
+        borrows the parent's transport, event stream, and contexts client and
         closes none of them.
         """
-        if self._owns_ws and self._ws_manager is not None:
-            self._ws_manager.stop()
-            self._ws_manager = None
-            self._owns_ws = False
+        if self._owns_events and self._events_manager is not None:
+            self._events_manager.stop()
+            self._events_manager = None
+            self._owns_events = False
         if self._owns_transport:
             client = self._flags_http._client
             if client is not None:
@@ -1133,7 +1142,7 @@ class AsyncFlagsClient:
     Reads, CRUD, and discovery flush perform their network round-trips with
     ``await``. The live surface connects lazily — ``await refresh()`` (or
     ``await client.wait_until_ready()``) opens the connection: it flushes
-    discovery, fetches all flag definitions, and opens the WebSocket. The
+    discovery, fetches all flag definitions, and opens the live-updates stream. The
     synchronous helpers (``boolean_flag`` / ``string_flag`` / ``number_flag``
     / ``json_flag`` / ``stats`` / ``on_change`` and a handle's ``.get()``)
     operate against whatever cache state exists, so warm the cache first via
@@ -1157,9 +1166,9 @@ class AsyncFlagsClient:
         debug: Enable SDK debug logging.
         extra_headers: Extra headers attached to every request.
         streaming: When ``True`` (the default), the first awaited live call
-            opens a WebSocket so flag changes arrive live. Pass ``False`` for
+            opens the live-updates stream so flag changes arrive live. Pass ``False`` for
             stateless mode: the first awaited live call still fetches every
-            flag definition once, but no WebSocket and no background threads
+            flag definition once, but no live-updates stream and no background threads
             are ever created — ``await refresh()`` to re-fetch on demand. The
             right shape for serverless environments.
         parent: Internal — the owning :class:`smplkit.AsyncSmplClient`. Not for
@@ -1228,26 +1237,26 @@ class AsyncFlagsClient:
 
         self._flag_store: dict[str, dict[str, Any]] = {}
         self._connected = False
-        self._ws_subscribed = False
+        self._events_subscribed = False
         self._cache = _ResolutionCache()
         self._handles: dict[str, AsyncFlag] = {}
         self._global_listeners: list[Callable[[FlagChangeEvent], None]] = []
         self._key_listeners: dict[str, list[Callable[[FlagChangeEvent], None]]] = {}
-        self._ws_manager: SharedWebSocket | None = None
-        self._owns_ws = False
+        self._events_manager: EventStream | None = None
+        self._owns_events = False
 
     def _close(self) -> None:
         """Synchronous teardown of owned transports (no event-loop dependency).
 
-        Closes the owned WebSocket and the underlying sync HTTP clients on
+        Closes the owned event stream and the underlying sync HTTP clients on
         the owned transports. The async transport is torn down by
         :meth:`aclose`. Called by :class:`AsyncSmplClient.close` which closes
         the async transport pools through the shared service transports.
         """
-        if self._owns_ws and self._ws_manager is not None:
-            self._ws_manager.stop()
-            self._ws_manager = None
-            self._owns_ws = False
+        if self._owns_events and self._events_manager is not None:
+            self._events_manager.stop()
+            self._events_manager = None
+            self._owns_events = False
         if self._owns_transport:
             client = self._flags_http._client
             if client is not None:
@@ -1572,22 +1581,22 @@ class AsyncFlagsClient:
         )
 
     # ------------------------------------------------------------------
-    # Live surface: lazy connect + transport / WebSocket helpers
+    # Live surface: lazy connect + transport / event-stream helpers
     # ------------------------------------------------------------------
 
-    def _ensure_ws(self) -> SharedWebSocket:
-        """Return the shared WebSocket — the parent's when wired, else our own."""
+    def _ensure_events(self) -> EventStream:
+        """Return the shared event stream — the parent's when wired, else our own."""
         if self._parent is not None:
-            return self._parent._ensure_ws()
-        if self._ws_manager is None:
-            self._ws_manager = SharedWebSocket(
+            return self._parent._ensure_events()
+        if self._events_manager is None:
+            self._events_manager = EventStream(
                 app_base_url=self._app_base_url,
                 api_key=self._standalone_api_key,
                 metrics=self._metrics,
             )
-            self._ws_manager.start()
-            self._owns_ws = True
-        return self._ws_manager
+            self._events_manager.start()
+            self._owns_events = True
+        return self._events_manager
 
     async def _ensure_connected(self) -> None:
         """Open the live connection to the running Smpl Flags service (async).
@@ -1605,7 +1614,7 @@ class AsyncFlagsClient:
         # the live channel surfaces before any fetch or state mutation. In
         # stateless mode (streaming=False) no socket is ever created and
         # refresh() re-fetches on demand.
-        ws = self._ensure_ws() if self._streaming else None
+        stream = self._ensure_events() if self._streaming else None
 
         try:
             await self.flush()
@@ -1616,12 +1625,13 @@ class AsyncFlagsClient:
         self._cache.clear()
         self._connected = True
 
-        if ws is not None and not self._ws_subscribed:
-            self._ws_manager = ws
-            ws.on("flag_changed", self._handle_flag_changed)
-            ws.on("flag_deleted", self._handle_flag_deleted)
-            ws.on("flags_changed", self._handle_flags_changed)
-            self._ws_subscribed = True
+        if stream is not None and not self._events_subscribed:
+            self._events_manager = stream
+            stream.on("flag_changed", self._handle_flag_changed)
+            stream.on("flag_deleted", self._handle_flag_deleted)
+            stream.on("flags_changed", self._handle_flags_changed)
+            stream.on_refetch(self._refetch_after_reconnect)
+            self._events_subscribed = True
 
     # ------------------------------------------------------------------
     # Live surface: typed flag handles
@@ -1772,7 +1782,7 @@ class AsyncFlagsClient:
     def _evaluate_handle(self, flag_id: str, default: Any, context: list[Context] | None) -> Any:
         """Core evaluation used by flag handles.
 
-        Note: This is synchronous so it can be called from the WebSocket
+        Note: This is synchronous so it can be called from the event-stream
         background thread.  It reads from the already-populated store; the
         async ``install`` performs the initial fetch.
         """
@@ -1842,7 +1852,7 @@ class AsyncFlagsClient:
         return await paginate_async(fetch_page)
 
     def _fetch_all_flags_sync(self) -> None:
-        """Sync fetch (used from WS event handlers, which run on a sync thread)."""
+        """Sync fetch (used from event handlers, which run on a sync thread)."""
 
         def fetch_page(page_number: int, page_size: int) -> list[dict[str, Any]]:
             try:
@@ -1861,7 +1871,7 @@ class AsyncFlagsClient:
         self._flag_store = {f["id"]: f for f in paginate_sync(fetch_page)}
 
     def _fetch_flag_single_data_sync(self, key: str) -> dict[str, Any]:
-        """Sync fetch of a single flag by key (used from WS event handlers)."""
+        """Sync fetch of a single flag by key (used from event handlers)."""
         try:
             response = get_flag.sync_detailed(key, client=self._flags_http)
         except Exception as exc:
@@ -1873,7 +1883,7 @@ class AsyncFlagsClient:
         return _store_entry(d)
 
     # ------------------------------------------------------------------
-    # Internal: event handlers (called by SharedWebSocket)
+    # Internal: event handlers (called by EventStream)
     # ------------------------------------------------------------------
 
     def _handle_flag_changed(self, data: dict[str, Any]) -> None:
@@ -1884,12 +1894,12 @@ class AsyncFlagsClient:
         try:
             new_data = self._fetch_flag_single_data_sync(key)
         except Exception:
-            ws_logger.error("Failed to fetch flag %r after WS event", key, exc_info=True)
+            events_logger.error("Failed to fetch flag %r after event", key, exc_info=True)
             return
         self._flag_store[key] = new_data
         self._cache.clear()
         if pre != new_data:
-            self._fire_change_listeners(key, "websocket")
+            self._fire_change_listeners(key, "push")
 
     def _handle_flag_deleted(self, data: dict[str, Any]) -> None:
         key = data.get("id")
@@ -1899,14 +1909,14 @@ class AsyncFlagsClient:
         self._flag_store.pop(key, None)
         self._cache.clear()
         if existed:
-            self._fire_change_listeners(key, "websocket", deleted=True)
+            self._fire_change_listeners(key, "push", deleted=True)
 
     def _handle_flags_changed(self, data: dict[str, Any]) -> None:
         pre_store = dict(self._flag_store)
         try:
             self._fetch_all_flags_sync()
         except Exception:
-            ws_logger.error("Failed to refresh flags after flags_changed WS event", exc_info=True)
+            events_logger.error("Failed to refresh flags after flags_changed event", exc_info=True)
             return
         self._cache.clear()
         post_store = self._flag_store
@@ -1914,7 +1924,7 @@ class AsyncFlagsClient:
         changed = [k for k in all_keys if pre_store.get(k) != post_store.get(k)]
         if not changed:
             return
-        first_event = FlagChangeEvent(id=changed[0], source="websocket")
+        first_event = FlagChangeEvent(id=changed[0], source="push")
         for cb in self._global_listeners:
             try:
                 cb(first_event)
@@ -1922,12 +1932,20 @@ class AsyncFlagsClient:
                 logger.error("Exception in global flags on_change listener", exc_info=True)
         for k in changed:
             deleted = k in pre_store and k not in post_store
-            event = FlagChangeEvent(id=k, source="websocket", deleted=deleted)
+            event = FlagChangeEvent(id=k, source="push", deleted=deleted)
             for cb in self._key_listeners.get(k, []):
                 try:
                     cb(event)
                 except Exception:
                     logger.error("Exception in id-scoped flags on_change listener", exc_info=True)
+
+    def _refetch_after_reconnect(self) -> None:
+        """Full flag refetch after the live-updates stream reconnects.
+
+        Reuses the bulk-refresh path so change listeners fire only for keys
+        whose resolved state actually changed while the stream was down.
+        """
+        self._handle_flags_changed({})
 
     def _fire_change_listeners(self, flag_id: str | None, source: str, *, deleted: bool = False) -> None:
         if flag_id:
@@ -1954,15 +1972,15 @@ class AsyncFlagsClient:
     async def aclose(self) -> None:
         """Release async resources — only those this client owns.
 
-        Tears down the owned WebSocket (standalone install) and the owned
+        Tears down the owned event stream (standalone install) and the owned
         async HTTP transports (standalone construction). A wired client
-        borrows the parent's transport, WebSocket, and contexts client and
+        borrows the parent's transport, event stream, and contexts client and
         closes none of them.
         """
-        if self._owns_ws and self._ws_manager is not None:
-            self._ws_manager.stop()
-            self._ws_manager = None
-            self._owns_ws = False
+        if self._owns_events and self._events_manager is not None:
+            self._events_manager.stop()
+            self._events_manager = None
+            self._owns_events = False
         if self._owns_transport:
             ac = self._flags_http._async_client
             if ac is not None:

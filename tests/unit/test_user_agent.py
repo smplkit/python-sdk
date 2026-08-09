@@ -2,7 +2,7 @@
 
 The platform sits behind a WAF that rejects requests carrying no
 User-Agent, so the SDK stamps ``smplkit-sdk-python/<version>`` on every
-outbound HTTP request and on the WebSocket handshake — unless the caller
+outbound HTTP request and on the live event-stream connect — unless the caller
 already supplied a User-Agent (matched case-insensitively) through an
 ``extra_headers`` surface, in which case the caller's value wins.
 """
@@ -10,9 +10,10 @@ already supplied a User-Agent (matched case-insensitively) through an
 from __future__ import annotations
 
 import asyncio
-import json
 import time
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
+
+import httpx
 
 import smplkit
 from smplkit import (
@@ -28,8 +29,8 @@ from smplkit import (
     SmplClient,
 )
 from smplkit._config import ResolvedClientConfig
+from smplkit._events import EventStream
 from smplkit._transport import SDK_USER_AGENT, build_service_transports, with_default_user_agent
-from smplkit._ws import SharedWebSocket
 
 
 def _cfg(extra_headers: dict[str, str] | None = None) -> ResolvedClientConfig:
@@ -224,35 +225,36 @@ class TestStandaloneClients:
 
 
 # ===================================================================
-# 4. WebSocket handshake
+# 4. Event-stream connect
 # ===================================================================
 
 
-class TestWebSocketHandshake:
-    def test_handshake_sends_the_sdk_user_agent(self):
-        """The WS upgrade carries the same (renamed) UA as the HTTP transports."""
-        ws = SharedWebSocket(app_base_url="https://app.example.test", api_key="sk_test")
+class TestEventStreamConnect:
+    def test_connect_sends_the_sdk_user_agent(self):
+        """The live-updates connect carries the same UA as the HTTP transports."""
+        stream = EventStream(app_base_url="https://app.example.test", api_key="sk_test")
+        seen: dict[str, str] = {}
 
-        mock_ws_conn = AsyncMock()
-        mock_ws_conn.recv = AsyncMock(return_value=json.dumps({"type": "connected"}))
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen["user-agent"] = request.headers["user-agent"]
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/event-stream"},
+                content=b"event: connected\ndata: {}\n\n",
+            )
 
         async def _run():
-            with patch(
-                "smplkit._ws.websockets.asyncio.client.connect", new_callable=AsyncMock, return_value=mock_ws_conn
-            ) as mock_connect:
-                ws._closed = True  # Exit receive loop immediately
-                await ws._connect()
-            return mock_connect
+            async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+                await stream._connect_and_stream(http)
 
-        mock_connect = asyncio.run(_run())
-        headers = mock_connect.call_args.kwargs["additional_headers"]
-        assert headers == {"User-Agent": SDK_USER_AGENT}
+        asyncio.run(_run())
+        assert seen["user-agent"] == SDK_USER_AGENT
         # Locks in the smplkit-python-sdk → smplkit-sdk-python rename.
-        assert headers["User-Agent"].startswith("smplkit-sdk-python/")
+        assert seen["user-agent"].startswith("smplkit-sdk-python/")
 
 
 # ===================================================================
-# 5. Async logging WS refresh — loop-scoped transport rebuilds
+# 5. Async logging event refresh — loop-scoped transport rebuilds
 # ===================================================================
 
 
@@ -265,7 +267,7 @@ def _wait_for_call(mock_obj, timeout: float = 2.0) -> None:
 
 
 class TestAsyncLoggingRefreshTransports:
-    """AsyncLoggingClient rebuilds a fresh AuthenticatedClient per WS event
+    """AsyncLoggingClient rebuilds a fresh AuthenticatedClient per stream event
     (loop-scoped); those rebuilds must mirror the User-Agent decision."""
 
     def _wired_client(self) -> AsyncLoggingClient:
@@ -286,13 +288,13 @@ class TestAsyncLoggingRefreshTransports:
         assert headers["User-Agent"] == SDK_USER_AGENT
 
     @patch("smplkit.logging.clients.AuthenticatedClient")
-    def test_run_ws_handler_client_carries_default_ua(self, mock_ac_cls):
+    def test_run_event_handler_client_carries_default_ua(self, mock_ac_cls):
         client = self._wired_client()
 
         async def _noop(key, http, pre):
             return None
 
-        client._run_ws_handler(_noop, "some-logger", {})
+        client._run_event_handler(_noop, "some-logger", {})
         _wait_for_call(mock_ac_cls)
         headers = mock_ac_cls.call_args.kwargs["headers"]
         assert headers["User-Agent"] == SDK_USER_AGENT

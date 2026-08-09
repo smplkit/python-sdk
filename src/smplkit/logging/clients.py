@@ -19,19 +19,19 @@ flags, audit, and jobs clients expose their full surface from one class:
   PRE-install configuration call (allowed before :meth:`install`).
   :meth:`install` opens the live connection (monkey-patches the app's logging
   framework, discovers loggers, fetches + applies levels, opens the shared
-  WebSocket). ``on_change`` / ``refresh`` require :meth:`install` first;
+  event stream). ``on_change`` / ``refresh`` require :meth:`install` first;
   calling them earlier raises :class:`NotInstalledError`.
 
 The client supports two construction shapes:
 
 * **Wired** into :class:`smplkit.SmplClient` — borrows the parent's logging
-  transport for both runtime fetch and CRUD and the parent's shared WebSocket
+  transport for both runtime fetch and CRUD and the parent's shared event stream
   for the live channel. This is the common path.
 * **Standalone** — ``LoggingClient(api_key=..., base_url=..., ...)`` builds and
-  owns its own logging transport and an app transport (the WebSocket gateway
+  owns its own logging transport and an app transport (the event gateway
   lives on the app service), and on :meth:`install` opens and owns its own
-  WebSocket. ``close()`` / ``aclose()`` tears down only the owned transports
-  and owned WebSocket.
+  event stream. ``close()`` / ``aclose()`` tears down only the owned transports
+  and owned event stream.
 """
 
 from __future__ import annotations
@@ -47,6 +47,7 @@ from typing import TYPE_CHECKING, Any
 from smplkit._buffer import _LOGGER_BATCH_FLUSH_SIZE, _LoggerRegistrationBuffer
 from smplkit._config import _service_url, resolve_client_config
 from smplkit._debug import debug
+from smplkit._events import EventStream
 from smplkit._generated.app.client import AuthenticatedClient as _AppAuthClient
 from smplkit._generated.logging.api.log_groups import (
     create_log_group,
@@ -71,7 +72,6 @@ from smplkit._generated.logging.models.logger_resource import LoggerResource  # 
 from smplkit._generated.logging.models.logger_response import LoggerResponse
 from smplkit._helpers import key_to_display_name, paginate_async, paginate_sync
 from smplkit._transport import with_default_user_agent
-from smplkit._ws import SharedWebSocket
 from smplkit.errors import (
     ConflictError,
     ConnectionError,
@@ -220,9 +220,9 @@ def _logging_transport(
     otherwise the config resolver fills in whatever is missing
     (``~/.smplkit`` / env vars / defaults). ``environment`` and ``service``
     resolve through the same chain (constructor kwarg wins). The app
-    transport is needed for the WebSocket gateway, which lives on the app
+    transport is needed for the event gateway, which lives on the app
     service (like flags); the app base URL is returned so a standalone
-    client can open its own WebSocket against the event gateway.
+    client can open its own event stream against the event gateway.
     """
     cfg = resolve_client_config(
         profile=profile,
@@ -260,7 +260,7 @@ class LoggerChangeEvent:
       ``"INFO"``, ``"DEBUG"``); same value the resolution algorithm
       returns and that ``smpl_level_to_python`` converts.
     - ``source``: short string identifying the trigger — typically
-      ``"websocket"`` or ``"manual"`` (a :meth:`refresh` call).
+      ``"push"`` or ``"manual"`` (a :meth:`refresh` call).
     """
 
     id: str
@@ -966,9 +966,9 @@ class LoggingClient:
         debug: Enable SDK debug logging.
         extra_headers: Extra headers attached to every request.
         streaming: When ``True`` (the default), :meth:`install` opens a
-            WebSocket so level changes arrive live. Pass ``False`` for
+            live-updates stream so level changes arrive live. Pass ``False`` for
             stateless mode: :meth:`install` still discovers loggers and
-            fetches + applies levels once, but no WebSocket and no background
+            fetches + applies levels once, but no live-updates stream and no background
             threads are ever created — call :meth:`refresh` to re-fetch on
             demand. The right shape for serverless environments.
         parent: Internal — the owning :class:`smplkit.SmplClient`. Not for
@@ -1045,8 +1045,8 @@ class LoggingClient:
         self._key_listeners: dict[str, list[Callable[..., Any]]] = {}
         self._adapters: list[LoggingAdapter] = []
         self._explicit_adapters = False
-        self._ws_manager: SharedWebSocket | None = None
-        self._owns_ws = False
+        self._events_manager: EventStream | None = None
+        self._owns_events = False
 
     def _close(self) -> None:
         """Release resources held by this client (alias for :meth:`close`)."""
@@ -1073,31 +1073,31 @@ class LoggingClient:
         self._explicit_adapters = True
         self._adapters.append(adapter)
 
-    # --- Live surface: install (gate) + transport / WebSocket helpers ---
+    # --- Live surface: install (gate) + transport / event-stream helpers ---
 
     def _require_installed(self) -> None:
         if not self._connected:
             raise NotInstalledError(_NOT_INSTALLED_MESSAGE)
 
-    def _ensure_ws(self) -> SharedWebSocket:
-        """Return the shared WebSocket — the parent's when wired, else our own."""
+    def _ensure_events(self) -> EventStream:
+        """Return the shared event stream — the parent's when wired, else our own."""
         if self._parent is not None:
-            return self._parent._ensure_ws()
-        if self._ws_manager is None:
-            self._ws_manager = SharedWebSocket(
+            return self._parent._ensure_events()
+        if self._events_manager is None:
+            self._events_manager = EventStream(
                 app_base_url=self._app_base_url,
                 api_key=self._standalone_api_key,
                 metrics=self._metrics,
             )
-            self._ws_manager.start()
-            self._owns_ws = True
-        return self._ws_manager
+            self._events_manager.start()
+            self._owns_events = True
+        return self._events_manager
 
     def install(self) -> None:
         """Hook smplkit into the application's logging machinery.
 
         Loads adapters, scans existing loggers, applies levels from the
-        smplkit server, and wires WebSocket handlers for live updates. This
+        smplkit server, and wires event handlers for live updates. This
         IS the explicit consent gate — :meth:`on_change` / :meth:`refresh`
         require it first.
 
@@ -1113,7 +1113,7 @@ class LoggingClient:
         # the live channel surfaces before adapters are hooked or any state
         # mutates. In stateless mode (streaming=False) no socket is ever
         # created and refresh() re-fetches on demand.
-        ws = self._ensure_ws() if self._streaming else None
+        stream = self._ensure_events() if self._streaming else None
 
         # 0. Load adapters
         if not self._adapters:
@@ -1155,14 +1155,15 @@ class LoggingClient:
             )
             debug("resolution", traceback.format_exc().strip())
 
-        # 7. Register WebSocket event handlers for real-time level updates
-        if ws is not None:
-            self._ws_manager = ws
-            ws.on("logger_changed", self._handle_logger_changed)
-            ws.on("logger_deleted", self._handle_logger_deleted)
-            ws.on("group_changed", self._handle_group_changed)
-            ws.on("group_deleted", self._handle_group_deleted)
-            ws.on("loggers_changed", self._handle_loggers_changed)
+        # 7. Register event handlers for real-time level updates
+        if stream is not None:
+            self._events_manager = stream
+            stream.on("logger_changed", self._handle_logger_changed)
+            stream.on("logger_deleted", self._handle_logger_deleted)
+            stream.on("group_changed", self._handle_group_changed)
+            stream.on("group_deleted", self._handle_group_deleted)
+            stream.on("loggers_changed", self._handle_loggers_changed)
+            stream.on_refetch(self._refetch_after_reconnect)
 
         self._connected = True
 
@@ -1293,18 +1294,18 @@ class LoggingClient:
             except Exception:
                 logger.error("Exception in key-scoped logging on_change listener", exc_info=True)
 
-    # --- Internal: event handlers (called by SharedWebSocket) ---
+    # --- Internal: event handlers (called by EventStream) ---
 
     def _handle_logger_changed(self, data: dict) -> None:
         key = data.get("id", "")
-        debug("websocket", f"logger_changed: fetching logger {key!r}")
+        debug("events", f"logger_changed: fetching logger {key!r}")
         pre = self._snapshot_effective_levels()
         try:
             response = get_logger.sync_detailed(key, client=self._logging_http)
             _check_response_status(response.status_code, response.content)
         except Exception as exc:
-            logger.warning("Failed to fetch logger %r after WS event: %s", key, exc)
-            debug("websocket", traceback.format_exc().strip())
+            logger.warning("Failed to fetch logger %r after event: %s", key, exc)
+            debug("events", traceback.format_exc().strip())
             return
         if isinstance(response.parsed, LoggerResponse):
             r = response.parsed.data
@@ -1316,25 +1317,25 @@ class LoggingClient:
                 "managed": _unset_to_none(attrs.managed),
                 "environments": _extract_environments(attrs.environments),
             }
-        self._apply_deltas_and_fire(pre, "websocket")
+        self._apply_deltas_and_fire(pre, "push")
 
     def _handle_logger_deleted(self, data: dict) -> None:
         key = data.get("id", "")
-        debug("websocket", f"logger_deleted: removing logger {key!r}")
+        debug("events", f"logger_deleted: removing logger {key!r}")
         pre = self._snapshot_effective_levels()
         self._loggers_cache.pop(key, None)
-        self._apply_deltas_and_fire(pre, "websocket")
+        self._apply_deltas_and_fire(pre, "push")
 
     def _handle_group_changed(self, data: dict) -> None:
         key = data.get("id", "")
-        debug("websocket", f"group_changed: fetching group {key!r}")
+        debug("events", f"group_changed: fetching group {key!r}")
         pre = self._snapshot_effective_levels()
         try:
             response = get_log_group.sync_detailed(key, client=self._logging_http)
             _check_response_status(response.status_code, response.content)
         except Exception as exc:
-            logger.warning("Failed to fetch log group %r after WS event: %s", key, exc)
-            debug("websocket", traceback.format_exc().strip())
+            logger.warning("Failed to fetch log group %r after event: %s", key, exc)
+            debug("events", traceback.format_exc().strip())
             return
         if isinstance(response.parsed, LogGroupResponse):
             r = response.parsed.data
@@ -1345,30 +1346,39 @@ class LoggingClient:
                 "group": _unset_to_none(attrs.parent_id),
                 "environments": _extract_environments(attrs.environments),
             }
-        self._apply_deltas_and_fire(pre, "websocket")
+        self._apply_deltas_and_fire(pre, "push")
 
     def _handle_group_deleted(self, data: dict) -> None:
         key = data.get("id", "")
-        debug("websocket", f"group_deleted: removing group {key!r}")
+        debug("events", f"group_deleted: removing group {key!r}")
         pre = self._snapshot_effective_levels()
         self._groups_cache.pop(key, None)
-        self._apply_deltas_and_fire(pre, "websocket")
+        self._apply_deltas_and_fire(pre, "push")
 
     def _handle_loggers_changed(self, data: dict) -> None:
-        debug("websocket", "loggers_changed: full re-fetch")
+        debug("events", "loggers_changed: full re-fetch")
         try:
-            self._fetch_and_apply_deltas(trigger="loggers_changed WS event", source="websocket")
+            self._fetch_and_apply_deltas(trigger="loggers_changed event", source="push")
         except Exception as exc:
             logger.warning("Failed to re-fetch/apply logging levels after loggers_changed event: %s", exc)
-            debug("websocket", traceback.format_exc().strip())
+            debug("events", traceback.format_exc().strip())
+
+    def _refetch_after_reconnect(self) -> None:
+        """Full logger/group refetch after the live-updates stream reconnects.
+
+        Reuses the bulk-refresh path so change listeners fire only for
+        loggers whose effective level actually changed while the stream was
+        down.
+        """
+        self._handle_loggers_changed({})
 
     def close(self) -> None:
         """Release resources — only those this client owns.
 
-        Uninstalls the adapter hooks, unsubscribes from the WebSocket, and
-        tears down the owned WebSocket (standalone install) and the owned
+        Uninstalls the adapter hooks, unsubscribes from the event stream, and
+        tears down the owned event stream (standalone install) and the owned
         logging + app HTTP transports (standalone construction). A wired
-        client borrows the parent's transport and WebSocket and closes
+        client borrows the parent's transport and event stream and closes
         neither.
         """
         debug("lifecycle", "LoggingClient.close() called")
@@ -1377,16 +1387,17 @@ class LoggingClient:
                 adapter.uninstall_hook()
             except Exception:
                 logger.warning("Adapter %s uninstall_hook() failed", adapter.name, exc_info=True)
-        if self._ws_manager is not None:
-            self._ws_manager.off("logger_changed", self._handle_logger_changed)
-            self._ws_manager.off("logger_deleted", self._handle_logger_deleted)
-            self._ws_manager.off("group_changed", self._handle_group_changed)
-            self._ws_manager.off("group_deleted", self._handle_group_deleted)
-            self._ws_manager.off("loggers_changed", self._handle_loggers_changed)
-            if self._owns_ws:
-                self._ws_manager.stop()
-                self._owns_ws = False
-            self._ws_manager = None
+        if self._events_manager is not None:
+            self._events_manager.off("logger_changed", self._handle_logger_changed)
+            self._events_manager.off("logger_deleted", self._handle_logger_deleted)
+            self._events_manager.off("group_changed", self._handle_group_changed)
+            self._events_manager.off("group_deleted", self._handle_group_deleted)
+            self._events_manager.off("loggers_changed", self._handle_loggers_changed)
+            self._events_manager.off_refetch(self._refetch_after_reconnect)
+            if self._owns_events:
+                self._events_manager.stop()
+                self._owns_events = False
+            self._events_manager = None
         if self._owns_transport:
             client = self._logging_http._client
             if client is not None:
@@ -1523,7 +1534,7 @@ class LoggingClient:
         """Fetch loggers/groups and unconditionally apply levels (initial install path).
 
         Silent — does not fire change-listener events. Use
-        :meth:`_fetch_and_apply_deltas` from the WS / refresh paths to get
+        :meth:`_fetch_and_apply_deltas` from the event / refresh paths to get
         per-logger fanout.
         """
         self._fetch_cache(trigger)
@@ -1634,11 +1645,11 @@ class AsyncLoggingClient:
         self._key_listeners: dict[str, list[Callable[..., Any]]] = {}
         self._adapters: list[LoggingAdapter] = []
         self._explicit_adapters = False
-        self._ws_manager: SharedWebSocket | None = None
-        self._owns_ws = False
+        self._events_manager: EventStream | None = None
+        self._owns_events = False
 
     def _close(self) -> None:
-        """Synchronous teardown of adapter hooks, WS subscription, and owned
+        """Synchronous teardown of adapter hooks, event-stream subscription, and owned
         sync transports (no event-loop dependency).
 
         The async transport pools are torn down by :meth:`aclose`. Called by
@@ -1651,16 +1662,17 @@ class AsyncLoggingClient:
                 adapter.uninstall_hook()
             except Exception:
                 logger.warning("Adapter %s uninstall_hook() failed", adapter.name, exc_info=True)
-        if self._ws_manager is not None:
-            self._ws_manager.off("logger_changed", self._handle_logger_changed)
-            self._ws_manager.off("logger_deleted", self._handle_logger_deleted)
-            self._ws_manager.off("group_changed", self._handle_group_changed)
-            self._ws_manager.off("group_deleted", self._handle_group_deleted)
-            self._ws_manager.off("loggers_changed", self._handle_loggers_changed)
-            if self._owns_ws:
-                self._ws_manager.stop()
-                self._owns_ws = False
-            self._ws_manager = None
+        if self._events_manager is not None:
+            self._events_manager.off("logger_changed", self._handle_logger_changed)
+            self._events_manager.off("logger_deleted", self._handle_logger_deleted)
+            self._events_manager.off("group_changed", self._handle_group_changed)
+            self._events_manager.off("group_deleted", self._handle_group_deleted)
+            self._events_manager.off("loggers_changed", self._handle_loggers_changed)
+            self._events_manager.off_refetch(self._refetch_after_reconnect)
+            if self._owns_events:
+                self._events_manager.stop()
+                self._owns_events = False
+            self._events_manager = None
         if self._owns_transport:
             client = self._logging_http._client
             if client is not None:
@@ -1693,25 +1705,25 @@ class AsyncLoggingClient:
         self._explicit_adapters = True
         self._adapters.append(adapter)
 
-    # --- Live surface: install (gate) + transport / WebSocket helpers ---
+    # --- Live surface: install (gate) + transport / event-stream helpers ---
 
     def _require_installed(self) -> None:
         if not self._connected:
             raise NotInstalledError(_NOT_INSTALLED_MESSAGE)
 
-    def _ensure_ws(self) -> SharedWebSocket:
-        """Return the shared WebSocket — the parent's when wired, else our own."""
+    def _ensure_events(self) -> EventStream:
+        """Return the shared event stream — the parent's when wired, else our own."""
         if self._parent is not None:
-            return self._parent._ensure_ws()
-        if self._ws_manager is None:
-            self._ws_manager = SharedWebSocket(
+            return self._parent._ensure_events()
+        if self._events_manager is None:
+            self._events_manager = EventStream(
                 app_base_url=self._app_base_url,
                 api_key=self._standalone_api_key,
                 metrics=self._metrics,
             )
-            self._ws_manager.start()
-            self._owns_ws = True
-        return self._ws_manager
+            self._events_manager.start()
+            self._owns_events = True
+        return self._events_manager
 
     async def install(self) -> None:
         """Hook smplkit into the application's logging machinery.
@@ -1723,7 +1735,7 @@ class AsyncLoggingClient:
            loggers created later are picked up too.
         3. Fetches the configured levels from the smplkit server and applies
            them to the matching loggers.
-        4. Opens the shared WebSocket so level changes arrive live.
+        4. Opens the shared event stream so level changes arrive live.
 
         This is the explicit consent gate: :meth:`on_change` and
         :meth:`refresh` require :meth:`install` first and otherwise raise
@@ -1740,7 +1752,7 @@ class AsyncLoggingClient:
         # the live channel surfaces before adapters are hooked or any state
         # mutates. In stateless mode (streaming=False) no socket is ever
         # created and refresh() re-fetches on demand.
-        ws = self._ensure_ws() if self._streaming else None
+        stream = self._ensure_events() if self._streaming else None
 
         # 0. Load adapters
         if not self._adapters:
@@ -1776,14 +1788,15 @@ class AsyncLoggingClient:
             )
             debug("resolution", traceback.format_exc().strip())
 
-        # Register WebSocket event handlers for real-time level updates
-        if ws is not None:
-            self._ws_manager = ws
-            ws.on("logger_changed", self._handle_logger_changed)
-            ws.on("logger_deleted", self._handle_logger_deleted)
-            ws.on("group_changed", self._handle_group_changed)
-            ws.on("group_deleted", self._handle_group_deleted)
-            ws.on("loggers_changed", self._handle_loggers_changed)
+        # Register event handlers for real-time level updates
+        if stream is not None:
+            self._events_manager = stream
+            stream.on("logger_changed", self._handle_logger_changed)
+            stream.on("logger_deleted", self._handle_logger_deleted)
+            stream.on("group_changed", self._handle_group_changed)
+            stream.on("group_deleted", self._handle_group_deleted)
+            stream.on("loggers_changed", self._handle_loggers_changed)
+            stream.on_refetch(self._refetch_after_reconnect)
 
         self._connected = True
 
@@ -1853,53 +1866,53 @@ class AsyncLoggingClient:
         await self._fetch_cache(trigger="refresh()")
         self._apply_deltas_and_fire(pre, "manual")
 
-    # --- Internal: event handlers (called by SharedWebSocket) ---
+    # --- Internal: event handlers (called by EventStream) ---
 
     def _handle_logger_changed(self, data: dict) -> None:
         key = data.get("id", "")
-        debug("websocket", f"logger_changed: fetching logger {key!r}")
+        debug("events", f"logger_changed: fetching logger {key!r}")
         pre = self._snapshot_effective_levels()
-        self._run_ws_handler(self._fetch_logger_and_apply, key, pre)
+        self._run_event_handler(self._fetch_logger_and_apply, key, pre)
 
     def _handle_logger_deleted(self, data: dict) -> None:
         key = data.get("id", "")
-        debug("websocket", f"logger_deleted: removing logger {key!r}")
+        debug("events", f"logger_deleted: removing logger {key!r}")
         pre = self._snapshot_effective_levels()
         self._loggers_cache.pop(key, None)
-        # Apply + fire on the worker thread so the WS dispatch returns quickly.
+        # Apply + fire on the worker thread so the event dispatch returns quickly.
         import asyncio as _asyncio
 
         def _run() -> None:
             try:
-                _asyncio.run(self._async_apply_deltas_and_fire(pre, "websocket"))
+                _asyncio.run(self._async_apply_deltas_and_fire(pre, "push"))
             except Exception as exc:
                 logger.warning("Failed to apply levels after logger_deleted event: %s", exc)
 
-        threading.Thread(target=_run, name="smplkit-logging-ws-deleted", daemon=True).start()
+        threading.Thread(target=_run, name="smplkit-logging-events-deleted", daemon=True).start()
 
     def _handle_group_changed(self, data: dict) -> None:
         key = data.get("id", "")
-        debug("websocket", f"group_changed: fetching group {key!r}")
+        debug("events", f"group_changed: fetching group {key!r}")
         pre = self._snapshot_effective_levels()
-        self._run_ws_handler(self._fetch_group_and_apply, key, pre)
+        self._run_event_handler(self._fetch_group_and_apply, key, pre)
 
     def _handle_group_deleted(self, data: dict) -> None:
         key = data.get("id", "")
-        debug("websocket", f"group_deleted: removing group {key!r}")
+        debug("events", f"group_deleted: removing group {key!r}")
         pre = self._snapshot_effective_levels()
         self._groups_cache.pop(key, None)
         import asyncio as _asyncio
 
         def _run() -> None:
             try:
-                _asyncio.run(self._async_apply_deltas_and_fire(pre, "websocket"))
+                _asyncio.run(self._async_apply_deltas_and_fire(pre, "push"))
             except Exception as exc:
                 logger.warning("Failed to apply levels after group_deleted event: %s", exc)
 
-        threading.Thread(target=_run, name="smplkit-logging-ws-deleted", daemon=True).start()
+        threading.Thread(target=_run, name="smplkit-logging-events-deleted", daemon=True).start()
 
     def _handle_loggers_changed(self, data: dict) -> None:
-        debug("websocket", "loggers_changed: full re-fetch")
+        debug("events", "loggers_changed: full re-fetch")
         api_key = self._standalone_api_key if self._parent is None else self._parent._api_key
         logging_base_url = self._logging_base_url
         # Mirror the main transport's headers so this loop-scoped rebuild
@@ -1910,12 +1923,12 @@ class AsyncLoggingClient:
         async def _do_refresh() -> None:
             http = AuthenticatedClient(base_url=logging_base_url, token=api_key, headers=headers)
             try:
-                await self._fetch_cache(trigger="loggers_changed WS event", http_client=http)
+                await self._fetch_cache(trigger="loggers_changed event", http_client=http)
             finally:
                 ac = http._async_client
                 if ac is not None:
                     await ac.aclose()
-            self._apply_deltas_and_fire(pre, "websocket")
+            self._apply_deltas_and_fire(pre, "push")
 
         import asyncio as _asyncio
 
@@ -1924,12 +1937,21 @@ class AsyncLoggingClient:
                 _asyncio.run(_do_refresh())
             except Exception as exc:
                 logger.warning("Failed to re-fetch/apply logging levels after loggers_changed event: %s", exc)
-                debug("websocket", traceback.format_exc().strip())
+                debug("events", traceback.format_exc().strip())
 
-        threading.Thread(target=_run, name="smplkit-logging-ws-refresh", daemon=True).start()
+        threading.Thread(target=_run, name="smplkit-logging-events-refresh", daemon=True).start()
 
-    def _run_ws_handler(self, coro_fn: Any, key: str, pre: dict[str, str]) -> None:
-        """Run an async handler in a fresh event loop (WS thread pattern).
+    def _refetch_after_reconnect(self) -> None:
+        """Full logger/group refetch after the live-updates stream reconnects.
+
+        Reuses the bulk-refresh path so change listeners fire only for
+        loggers whose effective level actually changed while the stream was
+        down.
+        """
+        self._handle_loggers_changed({})
+
+    def _run_event_handler(self, coro_fn: Any, key: str, pre: dict[str, str]) -> None:
+        """Run an async handler in a fresh event loop (event-stream thread pattern).
 
         ``pre`` is the effective-level snapshot taken on the main thread
         before this handler kicks off any mutation; the worker uses it as
@@ -1955,17 +1977,17 @@ class AsyncLoggingClient:
             try:
                 _asyncio.run(_run_async())
             except Exception as exc:
-                logger.warning("Failed to handle WS event for %r: %s", key, exc)
-                debug("websocket", traceback.format_exc().strip())
+                logger.warning("Failed to handle event for %r: %s", key, exc)
+                debug("events", traceback.format_exc().strip())
 
-        threading.Thread(target=_run, name="smplkit-logging-ws-handler", daemon=True).start()
+        threading.Thread(target=_run, name="smplkit-logging-events-handler", daemon=True).start()
 
     async def _fetch_logger_and_apply(self, key: str, http: AuthenticatedClient, pre: dict[str, str]) -> None:
         try:
             response = await get_logger.asyncio_detailed(key, client=http)
             _check_response_status(response.status_code, response.content)
         except Exception as exc:
-            logger.warning("Failed to fetch logger %r after WS event: %s", key, exc)
+            logger.warning("Failed to fetch logger %r after event: %s", key, exc)
             return
         if isinstance(response.parsed, LoggerResponse):
             r = response.parsed.data
@@ -1977,14 +1999,14 @@ class AsyncLoggingClient:
                 "managed": _unset_to_none(attrs.managed),
                 "environments": _extract_environments(attrs.environments),
             }
-        self._apply_deltas_and_fire(pre, "websocket")
+        self._apply_deltas_and_fire(pre, "push")
 
     async def _fetch_group_and_apply(self, key: str, http: AuthenticatedClient, pre: dict[str, str]) -> None:
         try:
             response = await get_log_group.asyncio_detailed(key, client=http)
             _check_response_status(response.status_code, response.content)
         except Exception as exc:
-            logger.warning("Failed to fetch log group %r after WS event: %s", key, exc)
+            logger.warning("Failed to fetch log group %r after event: %s", key, exc)
             return
         if isinstance(response.parsed, LogGroupResponse):
             r = response.parsed.data
@@ -1995,7 +2017,7 @@ class AsyncLoggingClient:
                 "group": _unset_to_none(attrs.parent_id),
                 "environments": _extract_environments(attrs.environments),
             }
-        self._apply_deltas_and_fire(pre, "websocket")
+        self._apply_deltas_and_fire(pre, "push")
 
     async def _async_apply_deltas_and_fire(self, pre: dict[str, str], source: str) -> None:
         self._apply_deltas_and_fire(pre, source)
@@ -2109,7 +2131,7 @@ class AsyncLoggingClient:
 
         ``http_client``, when supplied, is used instead of ``self._logging_http``.
         Pass a fresh client when calling from a temporary event loop (e.g. the
-        WS-event refresh thread) to prevent cross-loop httpx transport reuse.
+        event refresh thread) to prevent cross-loop httpx transport reuse.
         """
         http = http_client if http_client is not None else self._logging_http
         debug("resolution", f"full resolution pass starting (trigger: {trigger})")
@@ -2192,7 +2214,7 @@ class AsyncLoggingClient:
         """Fetch loggers/groups and unconditionally apply levels (initial install path).
 
         Silent — does not fire change-listener events. Use the
-        :meth:`_apply_deltas_and_fire` path from WS handlers / :meth:`refresh`
+        :meth:`_apply_deltas_and_fire` path from event handlers / :meth:`refresh`
         to get per-logger fanout.
         """
         await self._fetch_cache(trigger, http_client=http_client)
@@ -2221,12 +2243,12 @@ class AsyncLoggingClient:
     async def aclose(self) -> None:
         """Release async resources — only those this client owns.
 
-        Uninstalls adapter hooks, unsubscribes from the WebSocket, tears down
-        the owned WebSocket (standalone install) and the owned async logging +
+        Uninstalls adapter hooks, unsubscribes from the event stream, tears down
+        the owned event stream (standalone install) and the owned async logging +
         app HTTP transports (standalone construction). A wired client borrows
-        the parent's transport and WebSocket and closes neither.
+        the parent's transport and event stream and closes neither.
         """
-        # Adapter hooks, WS subscription, owned sync clients + WS shutdown.
+        # Adapter hooks, event subscription, owned sync clients + stream shutdown.
         self._close()
         if self._owns_transport:
             ac = self._logging_http._async_client

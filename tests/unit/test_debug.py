@@ -69,7 +69,7 @@ class TestIsDebugEnabled:
 class TestDebugNoOp:
     def test_no_stderr_when_disabled(self, capsys: pytest.CaptureFixture) -> None:
         with patch.object(_debug_mod, "_DEBUG_ENABLED", False):
-            _debug_mod.debug("websocket", "this should not appear")
+            _debug_mod.debug("events", "this should not appear")
 
         captured = capsys.readouterr()
         assert captured.err == ""
@@ -95,12 +95,12 @@ class TestDebugOutput:
         return buf.getvalue()
 
     def test_writes_to_stderr(self) -> None:
-        output = self._capture_debug("websocket", "connected to wss://example.com")
+        output = self._capture_debug("events", "connected to https://example.com")
         assert output != ""
 
     def test_format_prefix(self) -> None:
-        output = self._capture_debug("websocket", "some message")
-        assert output.startswith("[smplkit:websocket]")
+        output = self._capture_debug("events", "some message")
+        assert output.startswith("[smplkit:events]")
 
     def test_format_includes_subsystem(self) -> None:
         output = self._capture_debug("api", "GET /api/v1/loggers")
@@ -133,7 +133,7 @@ class TestDebugOutput:
         assert parts[2] == "new logger: foo.bar"
 
     def test_all_subsystems_render_correctly(self) -> None:
-        for subsystem in ["lifecycle", "websocket", "api", "discovery", "resolution", "adapter", "registration"]:
+        for subsystem in ["lifecycle", "events", "api", "discovery", "resolution", "adapter", "registration"]:
             output = self._capture_debug(subsystem, "test")
             assert f"[smplkit:{subsystem}]" in output
 

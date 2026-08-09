@@ -435,7 +435,7 @@ class TestConfigChangeEvent:
             item_key="host",
             old_value="old",
             new_value="new",
-            source="websocket",
+            source="push",
         )
         r = repr(event)
         assert "ConfigChangeEvent" in r

@@ -203,7 +203,7 @@ def _make_flags_client():
     Mirrors how :class:`SmplClient` wires the flags client: a transport is
     injected, ``client.platform.contexts`` is injected as the
     evaluation-context registration seam, and the parent provides the shared
-    WebSocket.
+    event stream.
     """
     from smplkit.platform.clients import ContextsClient
 
@@ -565,9 +565,9 @@ class TestHashContext:
 
 class TestFlagChangeEvent:
     def test_construction(self):
-        event = FlagChangeEvent(id="my-flag", source="websocket")
+        event = FlagChangeEvent(id="my-flag", source="push")
         assert event.id == "my-flag"
-        assert event.source == "websocket"
+        assert event.source == "push"
 
     def test_repr(self):
         event = FlagChangeEvent(id="f", source="manual")
@@ -1151,7 +1151,7 @@ class TestFlagsClientLazyConnect:
         mock_list.return_value = _ok_json_response({"data": []})
         mock_bulk.return_value = _ok_response()
         client = _make_flags_client()
-        client._parent._ensure_ws.return_value = MagicMock()
+        client._parent._ensure_events.return_value = MagicMock()
         return client
 
     def test_boolean_flag_lazy_connects(self):
@@ -1293,12 +1293,12 @@ class TestFlagsClientLifecycle:
         mock_bulk.return_value = _ok_response()
         client = _make_flags_client()
         mock_ws = MagicMock()
-        client._parent._ensure_ws.return_value = mock_ws
+        client._parent._ensure_events.return_value = mock_ws
 
         client._ensure_connected()
 
         assert client._connected is True
-        assert client._ws_manager is mock_ws
+        assert client._events_manager is mock_ws
         assert mock_ws.on.call_count == 3
         registered_events = {call.args[0] for call in mock_ws.on.call_args_list}
         assert registered_events == {"flag_changed", "flag_deleted", "flags_changed"}
@@ -1306,11 +1306,28 @@ class TestFlagsClientLifecycle:
 
     @patch("smplkit.flags.clients.bulk_register_flags.sync_detailed")
     @patch("smplkit.flags.clients.list_flags.sync_detailed")
+    def test_connect_registers_refetch_callback(self, mock_list, mock_bulk):
+        """Connect registers the reconnect-refetch hook, which reuses the bulk-refresh path."""
+        mock_list.return_value = _ok_json_response({"data": [_flag_json()]})
+        mock_bulk.return_value = _ok_response()
+        client = _make_flags_client()
+        mock_ws = MagicMock()
+        client._parent._ensure_events.return_value = mock_ws
+
+        client._ensure_connected()
+
+        mock_ws.on_refetch.assert_called_once_with(client._refetch_after_reconnect)
+        with patch.object(client, "_handle_flags_changed") as mock_bulk_refresh:
+            client._refetch_after_reconnect()
+            mock_bulk_refresh.assert_called_once_with({})
+
+    @patch("smplkit.flags.clients.bulk_register_flags.sync_detailed")
+    @patch("smplkit.flags.clients.list_flags.sync_detailed")
     def test_connect_idempotent(self, mock_list, mock_bulk):
         mock_list.return_value = _ok_json_response({"data": [_flag_json()]})
         mock_bulk.return_value = _ok_response()
         client = _make_flags_client()
-        client._parent._ensure_ws.return_value = MagicMock()
+        client._parent._ensure_events.return_value = MagicMock()
 
         client._ensure_connected()
         client._ensure_connected()
@@ -1323,7 +1340,7 @@ class TestFlagsClientLifecycle:
         mock_list.return_value = _ok_json_response({"data": [_flag_json()]})
         mock_bulk.return_value = _ok_response()
         client = _make_flags_client()
-        client._parent._ensure_ws.return_value = MagicMock()
+        client._parent._ensure_events.return_value = MagicMock()
         # Queue a declaration directly on the owned buffer.
         from smplkit.flags.types import FlagDeclaration
 
@@ -1341,7 +1358,7 @@ class TestFlagsClientLifecycle:
         mock_list.return_value = _ok_json_response({"data": []})
         mock_bulk.side_effect = httpx.ConnectError("flags down")
         client = _make_flags_client()
-        client._parent._ensure_ws.return_value = MagicMock()
+        client._parent._ensure_events.return_value = MagicMock()
         from smplkit.flags.types import FlagDeclaration
 
         client.register(FlagDeclaration(id="f1", type="BOOLEAN", default=True))
@@ -1612,7 +1629,7 @@ class TestFlagsClientEventHandlers:
         mock_get.assert_called_once()
         listener.assert_called_once()
         event = listener.call_args[0][0]
-        assert event.source == "websocket"
+        assert event.source == "push"
         assert event.id == "test-flag"
 
     @patch("smplkit.flags.clients.get_flag.sync_detailed")
@@ -1809,7 +1826,7 @@ class TestFlagsClientChangeListeners:
         client._global_listeners.append(global_listener)
         client._key_listeners["my-flag"] = [key_listener]
 
-        client._fire_change_listeners("my-flag", "websocket")
+        client._fire_change_listeners("my-flag", "push")
 
         global_listener.assert_called_once()
         key_listener.assert_called_once()
@@ -1819,20 +1836,20 @@ class TestFlagsClientChangeListeners:
         bad = MagicMock(side_effect=RuntimeError("boom"))
         good = MagicMock()
         client._global_listeners.extend([bad, good])
-        client._fire_change_listeners("flag-a", "websocket")
+        client._fire_change_listeners("flag-a", "push")
         good.assert_called_once()
 
     def test_key_listener_exception_swallowed(self):
         client = _make_flags_client()
         bad = MagicMock(side_effect=RuntimeError("boom"))
         client._key_listeners["flag-a"] = [bad]
-        client._fire_change_listeners("flag-a", "websocket")
+        client._fire_change_listeners("flag-a", "push")
 
     def test_none_key_fires_nothing(self):
         client = _make_flags_client()
         listener = MagicMock()
         client._global_listeners.append(listener)
-        client._fire_change_listeners(None, "websocket")
+        client._fire_change_listeners(None, "push")
         listener.assert_not_called()
 
     def test_fire_change_listeners_all(self):
@@ -2354,13 +2371,32 @@ class TestAsyncFlagsClientLifecycle:
         async def _run():
             client = _make_async_flags_client()
             mock_ws = MagicMock()
-            client._parent._ensure_ws.return_value = mock_ws
+            client._parent._ensure_events.return_value = mock_ws
             await client._ensure_connected()
             assert client._connected is True
-            assert client._ws_manager is mock_ws
+            assert client._events_manager is mock_ws
             assert mock_ws.on.call_count == 3
             registered_events = {call.args[0] for call in mock_ws.on.call_args_list}
             assert registered_events == {"flag_changed", "flag_deleted", "flags_changed"}
+
+        asyncio.run(_run())
+
+    @patch("smplkit.flags.clients.bulk_register_flags.asyncio_detailed")
+    @patch("smplkit.flags.clients.list_flags.asyncio_detailed")
+    def test_connect_registers_refetch_callback(self, mock_list, mock_bulk):
+        """Connect registers the reconnect-refetch hook, which reuses the bulk-refresh path."""
+        mock_list.return_value = _ok_json_response({"data": [_flag_json()]})
+        mock_bulk.return_value = _ok_response()
+
+        async def _run():
+            client = _make_async_flags_client()
+            mock_ws = MagicMock()
+            client._parent._ensure_events.return_value = mock_ws
+            await client._ensure_connected()
+            mock_ws.on_refetch.assert_called_once_with(client._refetch_after_reconnect)
+            with patch.object(client, "_handle_flags_changed") as mock_bulk_refresh:
+                client._refetch_after_reconnect()
+                mock_bulk_refresh.assert_called_once_with({})
 
         asyncio.run(_run())
 
@@ -2372,7 +2408,7 @@ class TestAsyncFlagsClientLifecycle:
 
         async def _run():
             client = _make_async_flags_client()
-            client._parent._ensure_ws.return_value = MagicMock()
+            client._parent._ensure_events.return_value = MagicMock()
             await client._ensure_connected()
             await client._ensure_connected()
             assert mock_list.call_count == 1
@@ -2387,7 +2423,7 @@ class TestAsyncFlagsClientLifecycle:
 
         async def _run():
             client = _make_async_flags_client()
-            client._parent._ensure_ws.return_value = MagicMock()
+            client._parent._ensure_events.return_value = MagicMock()
             from smplkit.flags.types import FlagDeclaration
 
             client.register(FlagDeclaration(id="f1", type="BOOLEAN", default=True))
@@ -2405,7 +2441,7 @@ class TestAsyncFlagsClientLifecycle:
 
         async def _run():
             client = _make_async_flags_client()
-            client._parent._ensure_ws.return_value = MagicMock()
+            client._parent._ensure_events.return_value = MagicMock()
             from smplkit.flags.types import FlagDeclaration
 
             client.register(FlagDeclaration(id="f1", type="BOOLEAN", default=True))
@@ -2614,7 +2650,7 @@ class TestAsyncFlagsClientEventHandlers:
         client._handle_flag_changed({"id": "test-flag"})
         listener.assert_called_once()
         event = listener.call_args[0][0]
-        assert event.source == "websocket"
+        assert event.source == "push"
 
     @patch("smplkit.flags.clients.get_flag.sync_detailed")
     def test_handle_flag_changed_no_fire_when_unchanged(self, mock_get):
@@ -2787,7 +2823,7 @@ class TestAsyncFlagsClientChangeListeners:
         key_listener = MagicMock()
         client._global_listeners.append(global_listener)
         client._key_listeners["my-flag"] = [key_listener]
-        client._fire_change_listeners("my-flag", "websocket")
+        client._fire_change_listeners("my-flag", "push")
         global_listener.assert_called_once()
         key_listener.assert_called_once()
 
@@ -2796,20 +2832,20 @@ class TestAsyncFlagsClientChangeListeners:
         bad = MagicMock(side_effect=RuntimeError("boom"))
         good = MagicMock()
         client._global_listeners.extend([bad, good])
-        client._fire_change_listeners("flag-a", "websocket")
+        client._fire_change_listeners("flag-a", "push")
         good.assert_called_once()
 
     def test_key_listener_exception_swallowed(self):
         client = _make_async_flags_client()
         bad = MagicMock(side_effect=RuntimeError("boom"))
         client._key_listeners["flag-a"] = [bad]
-        client._fire_change_listeners("flag-a", "websocket")
+        client._fire_change_listeners("flag-a", "push")
 
     def test_none_key_fires_nothing(self):
         client = _make_async_flags_client()
         listener = MagicMock()
         client._global_listeners.append(listener)
-        client._fire_change_listeners(None, "websocket")
+        client._fire_change_listeners(None, "push")
         listener.assert_not_called()
 
     def test_fire_change_listeners_all(self):
@@ -3367,11 +3403,11 @@ class TestStandaloneConstruction:
         mock_bulk.return_value = _ok_response()
         flags = FlagsClient(api_key="sk_test", base_domain="example.test", environment="prod")
         fake_ws = MagicMock()
-        with patch("smplkit.flags.clients.SharedWebSocket", return_value=fake_ws) as ws_cls:
+        with patch("smplkit.flags.clients.EventStream", return_value=fake_ws) as ws_cls:
             flags._ensure_connected()
         ws_cls.assert_called_once()
-        assert flags._owns_ws is True
-        assert flags._ws_manager is fake_ws
+        assert flags._owns_events is True
+        assert flags._events_manager is fake_ws
         fake_ws.start.assert_called_once()
         flags.close()
         fake_ws.stop.assert_called_once()
@@ -3397,7 +3433,7 @@ class TestStandaloneConstruction:
         client.close()
 
     def test_context_manager(self):
-        with patch("smplkit.flags.clients.SharedWebSocket"):
+        with patch("smplkit.flags.clients.EventStream"):
             with FlagsClient(api_key="sk_test", base_domain="example.test") as flags:
                 assert isinstance(flags, FlagsClient)
 
@@ -3417,12 +3453,12 @@ class TestStandaloneAsyncConstruction:
         async def _run():
             flags = AsyncFlagsClient(api_key="sk_test", base_domain="example.test", environment="prod")
             fake_ws = MagicMock()
-            with patch("smplkit.flags.clients.SharedWebSocket", return_value=fake_ws) as ws_cls:
+            with patch("smplkit.flags.clients.EventStream", return_value=fake_ws) as ws_cls:
                 with patch.object(flags, "_fetch_all_flags", new_callable=AsyncMock):
                     with patch.object(flags, "flush", new_callable=AsyncMock):
                         await flags._ensure_connected()
             ws_cls.assert_called_once()
-            assert flags._owns_ws is True
+            assert flags._owns_events is True
             await flags.aclose()
             fake_ws.stop.assert_called_once()
 
@@ -3446,11 +3482,11 @@ class TestStandaloneAsyncConstruction:
         asyncio.run(_run())
 
     def test_standalone_close_sync_tears_down_owned_transports(self):
-        """``_close()`` synchronously tears down the owned sync HTTP clients + WebSocket."""
+        """``_close()`` synchronously tears down the owned sync HTTP clients + event stream."""
         flags = AsyncFlagsClient(api_key="sk_test", base_domain="example.test")
         fake_ws = MagicMock()
-        flags._ws_manager = fake_ws
-        flags._owns_ws = True
+        flags._events_manager = fake_ws
+        flags._owns_events = True
         flags_inner = MagicMock()
         app_inner = MagicMock()
         flags._flags_http._client = flags_inner

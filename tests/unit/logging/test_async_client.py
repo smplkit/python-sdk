@@ -798,7 +798,7 @@ class TestAsyncBulkFlush:
         with caplog.at_level(stdlib_logging.WARNING, logger="smplkit"):
             asyncio.run(client._flush_bulk_async())
         # Filter to the bulk-flush warning specifically: a background shared-
-        # WebSocket reconnect thread (logger ``smplkit.ws``, a child of
+        # event-stream reconnect thread (logger ``smplkit.events``, a child of
         # ``smplkit``) can emit its own WARNING into caplog during this window,
         # which is unrelated to the behavior under test and would otherwise make
         # a bare ``len(caplog.records) == 1`` flaky.
@@ -949,11 +949,11 @@ class TestAsyncFetchAndApply:
 
 
 # ---------------------------------------------------------------------------
-# WebSocket event handling
+# Live event handling
 # ---------------------------------------------------------------------------
 
 
-class TestWebSocketEventHandling:
+class TestEventHandling:
     @patch("smplkit.logging.clients.list_log_groups.asyncio_detailed")
     @patch("smplkit.logging.clients.list_loggers.asyncio_detailed")
     @patch("smplkit.logging.clients.bulk_register_loggers.asyncio_detailed")
@@ -969,7 +969,7 @@ class TestWebSocketEventHandling:
 
         client = _make_async_logging_client()
         mock_ws = MagicMock()
-        client._parent._ensure_ws.return_value = mock_ws
+        client._parent._ensure_events.return_value = mock_ws
 
         asyncio.run(client.install())
 
@@ -983,6 +983,32 @@ class TestWebSocketEventHandling:
             "loggers_changed",
         }
         client._close()
+
+    @patch("smplkit.logging.clients.list_log_groups.asyncio_detailed")
+    @patch("smplkit.logging.clients.list_loggers.asyncio_detailed")
+    @patch("smplkit.logging.clients.bulk_register_loggers.asyncio_detailed")
+    @patch("smplkit.logging.clients._auto_load_adapters")
+    def test_connect_registers_refetch_callback(self, mock_auto_load, mock_bulk, mock_loggers, mock_groups):
+        """Install registers the reconnect-refetch hook, which reuses the bulk-refresh path."""
+        mock_adapter = MagicMock()
+        mock_adapter.discover.return_value = []
+        mock_auto_load.return_value = [mock_adapter]
+        mock_bulk.return_value = _ok_response()
+        mock_loggers.return_value = _ok_response(_make_list_parsed([]))
+        mock_groups.return_value = _ok_response(_make_list_parsed([]))
+
+        client = _make_async_logging_client()
+        mock_ws = MagicMock()
+        client._parent._ensure_events.return_value = mock_ws
+
+        asyncio.run(client.install())
+
+        mock_ws.on_refetch.assert_called_once_with(client._refetch_after_reconnect)
+        with patch.object(client, "_handle_loggers_changed") as mock_bulk_refresh:
+            client._refetch_after_reconnect()
+            mock_bulk_refresh.assert_called_once_with({})
+        client._close()
+        mock_ws.off_refetch.assert_called_once_with(client._refetch_after_reconnect)
 
     @patch("smplkit.logging.clients.list_log_groups.asyncio_detailed")
     @patch("smplkit.logging.clients.list_loggers.asyncio_detailed")
@@ -1006,7 +1032,7 @@ class TestWebSocketEventHandling:
         """_close calls off() for all five events on the ws manager."""
         client = _make_async_logging_client()
         mock_ws = MagicMock()
-        client._ws_manager = mock_ws
+        client._events_manager = mock_ws
 
         client._close()
 
@@ -1019,7 +1045,7 @@ class TestWebSocketEventHandling:
             "group_deleted",
             "loggers_changed",
         }
-        assert client._ws_manager is None
+        assert client._events_manager is None
 
     @patch("smplkit.logging.clients.list_log_groups.asyncio_detailed")
     @patch("smplkit.logging.clients.list_loggers.asyncio_detailed")
@@ -1312,7 +1338,7 @@ class TestWebSocketEventHandling:
     @patch("smplkit.logging.clients.get_logger.asyncio_detailed")
     @patch("smplkit.logging.clients.AuthenticatedClient")
     def test_handle_logger_changed_closes_fresh_http_client(self, mock_ac_cls, mock_get):
-        """_run_ws_handler closes the fresh http client's _async_client after fetch."""
+        """_run_event_handler closes the fresh http client's _async_client after fetch."""
         import time
 
         resp = MagicMock()
@@ -1333,7 +1359,7 @@ class TestWebSocketEventHandling:
 
     @patch("smplkit.logging.clients.get_logger.asyncio_detailed")
     def test_handle_logger_changed_apply_error_swallowed(self, mock_get):
-        """_run_ws_handler swallows exceptions from _apply_deltas_and_fire."""
+        """_run_event_handler swallows exceptions from _apply_deltas_and_fire."""
         import time
 
         from smplkit._generated.logging.types import UNSET
@@ -1407,7 +1433,7 @@ class TestWebSocketEventHandling:
         listener = MagicMock()
         client._global_listeners.append(listener)
         # pre matches the current resolved level → continue branch, no fire.
-        client._apply_deltas_and_fire({"app.db": "WARN"}, "websocket")
+        client._apply_deltas_and_fire({"app.db": "WARN"}, "push")
         listener.assert_not_called()
 
     def test_async_apply_deltas_swallows_adapter_exception(self):
@@ -1426,7 +1452,7 @@ class TestWebSocketEventHandling:
         client._adapters = [bad_adapter]
         listener = MagicMock()
         client._global_listeners.append(listener)
-        client._apply_deltas_and_fire({}, "websocket")
+        client._apply_deltas_and_fire({}, "push")
         bad_adapter.apply_level.assert_called_once()
         listener.assert_called_once()
 

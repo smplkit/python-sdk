@@ -11,13 +11,13 @@ from typing import TYPE_CHECKING
 
 from smplkit._config import _service_url, resolve_config
 from smplkit._debug import debug, enable_debug
+from smplkit._events import EventStream
 from smplkit._generated.app.api.contexts import bulk_register_contexts as gen_bulk_register_contexts
 from smplkit._generated.app.models.context_bulk_item import ContextBulkItem
 from smplkit._generated.app.models.context_bulk_item_attributes import ContextBulkItemAttributes
 from smplkit._generated.app.models.context_bulk_register import ContextBulkRegister
 from smplkit._metrics import _AsyncMetricsReporter, _MetricsReporter
 from smplkit._transport import _to_transport_config, build_service_transports
-from smplkit._ws import SharedWebSocket
 from smplkit.account.clients import AccountClient, AsyncAccountClient
 from smplkit.audit.clients import AsyncAuditClient, AuditClient
 from smplkit.config.clients import AsyncConfigClient, ConfigClient
@@ -147,7 +147,7 @@ class SmplClient:
         else:
             self._metrics = None
 
-        self._ws_manager: SharedWebSocket | None = None
+        self._events_manager: EventStream | None = None
         # Platform's cross-cutting CRUD on one client; wired into this parent
         # so it borrows the shared app transport, and owns the
         # context-registration buffer. Built BEFORE flags so the contexts
@@ -157,10 +157,10 @@ class SmplClient:
         # key (the settings sub-client uses httpx directly).
         self.account = AccountClient(api_key=cfg.api_key, base_url=app_url, extra_headers=extra_headers)
         # Config's full surface on one client; wired into this parent so it
-        # borrows the shared config transport and WebSocket.
+        # borrows the shared config transport and event stream.
         self.config = ConfigClient(parent=self, transport=self._transports.config_http, metrics=self._metrics)
         # Flags' full surface on one client; wired into this parent so it
-        # borrows the shared flags transport and WebSocket. ``contexts`` is the
+        # borrows the shared flags transport and event stream. ``contexts`` is the
         # injection seam for evaluation-context registration, wired to
         # ``client.platform.contexts``.
         self.flags = FlagsClient(
@@ -170,7 +170,7 @@ class SmplClient:
             metrics=self._metrics,
         )
         # Logging's full surface on one client; wired into this parent so it
-        # borrows the shared logging transport and WebSocket. The two
+        # borrows the shared logging transport and event stream. The two
         # management sub-clients live at client.logging.loggers /
         # client.logging.log_groups.
         self.logging = LoggingClient(
@@ -210,7 +210,7 @@ class SmplClient:
         Idempotent and thread-safe (lock + flag, mirroring
         ``_MetricsReporter._maybe_start_timer``); a no-op after ``close()``.
         Triggered by the first config/flags/logging operation, ``set_context``,
-        ``wait_until_ready``, or WebSocket open — never at construction.
+        ``wait_until_ready``, or a live-updates stream open — never at construction.
         """
         with self._start_lock:
             if self._started or self._closed:
@@ -277,49 +277,49 @@ class SmplClient:
             logger.warning("Failed to register service context (app: %s): %s", self._app_base_url, exc)
             debug("lifecycle", traceback.format_exc().strip())
 
-    def _ensure_ws(self) -> SharedWebSocket:
-        """Lazily create and start the shared WebSocket."""
+    def _ensure_events(self) -> EventStream:
+        """Lazily create and start the shared event stream."""
         self._ensure_started()
-        if self._ws_manager is None:
-            self._ws_manager = SharedWebSocket(
+        if self._events_manager is None:
+            self._events_manager = EventStream(
                 app_base_url=self._app_base_url,
                 api_key=self._api_key,
                 metrics=self._metrics,
             )
-            self._ws_manager.start()
-        return self._ws_manager
+            self._events_manager.start()
+        return self._events_manager
 
     def wait_until_ready(self, timeout: float = 10.0) -> None:
         """Optionally pre-warm the SDK and block until the live socket is up.
 
         Eagerly connects config and flags — flushing discovery, pre-fetching
         all flags and configs into the local cache, opening the live-updates
-        WebSocket — and waits for the handshake to complete. After this
+        event stream — and waits for it to come up. After this
         returns, ``flag.get()`` / ``client.config.subscribe()`` hit cache (no
         first-request connect tax) and any ``on_change`` listeners receive
         every server event from this point forward.
 
         Optional: config and flags connect lazily on first live use, so this
-        is purely a pre-warm / WebSocket-ready barrier. Logging integration is
+        is purely a pre-warm / live-updates-ready barrier. Logging integration is
         *not* connected here — call ``client.logging.install()`` separately if
         you want it (it installs adapters and hooks into your application's
         logger, which should be opt-in).
 
         Args:
-            timeout: Maximum seconds to wait for the live-updates WebSocket
-                handshake before giving up. Defaults to ``10.0``.
+            timeout: Maximum seconds to wait for the live-updates stream
+                to connect before giving up. Defaults to ``10.0``.
 
         Raises:
-            TimeoutError: If the WebSocket fails to connect within *timeout* seconds.
+            TimeoutError: If the live-updates stream fails to connect within *timeout* seconds.
         """
         self.flags._ensure_connected()
         self.config._ensure_connected()
-        ws = self._ensure_ws()
+        stream = self._ensure_events()
         deadline = time.monotonic() + timeout
-        while ws.connection_status != "connected":
+        while stream.connection_status != "connected":
             if time.monotonic() >= deadline:
                 raise TimeoutError(
-                    f"Live-updates websocket did not connect within {timeout}s (status: {ws.connection_status!r})"
+                    f"Live-updates stream did not connect within {timeout}s (status: {stream.connection_status!r})"
                 )
             time.sleep(0.05)
 
@@ -371,9 +371,9 @@ class SmplClient:
         self.logging._close()
         self.flags._close()
         self.audit._close()
-        if self._ws_manager is not None:
-            self._ws_manager.stop()
-            self._ws_manager = None
+        if self._events_manager is not None:
+            self._events_manager.stop()
+            self._events_manager = None
         # Close the shared per-service HTTP transports (app/config/flags/
         # logging/jobs). client.platform/account borrow the app transport and
         # close nothing; client.audit owns and closed its own transport above.
@@ -491,7 +491,7 @@ class AsyncSmplClient:
         else:
             self._metrics = None
 
-        self._ws_manager: SharedWebSocket | None = None
+        self._events_manager: EventStream | None = None
         # Platform's cross-cutting CRUD on one client; wired into this parent
         # so it borrows the shared app transport and owns the
         # context-registration buffer. Built BEFORE flags so the contexts seam
@@ -500,10 +500,10 @@ class AsyncSmplClient:
         # Account-level settings; built from the app url + api key.
         self.account = AsyncAccountClient(api_key=cfg.api_key, base_url=app_url, extra_headers=extra_headers)
         # Config's full surface on one client; wired into this parent so it
-        # borrows the shared config transport and WebSocket.
+        # borrows the shared config transport and event stream.
         self.config = AsyncConfigClient(parent=self, transport=self._transports.config_http, metrics=self._metrics)
         # Flags' full surface on one client; wired into this parent so it
-        # borrows the shared flags transport and WebSocket. ``contexts`` is the
+        # borrows the shared flags transport and event stream. ``contexts`` is the
         # injection seam for evaluation-context registration, wired to
         # ``client.platform.contexts``.
         self.flags = AsyncFlagsClient(
@@ -513,7 +513,7 @@ class AsyncSmplClient:
             metrics=self._metrics,
         )
         # Logging's full surface on one client; wired into this parent so it
-        # borrows the shared logging transport and WebSocket. The two
+        # borrows the shared logging transport and event stream. The two
         # management sub-clients live at client.logging.loggers /
         # client.logging.log_groups.
         self.logging = AsyncLoggingClient(
@@ -630,49 +630,49 @@ class AsyncSmplClient:
             logger.warning("Failed to register service context (app: %s): %s", self._app_base_url, exc)
             debug("lifecycle", traceback.format_exc().strip())
 
-    def _ensure_ws(self) -> SharedWebSocket:
-        """Lazily create and start the shared WebSocket."""
+    def _ensure_events(self) -> EventStream:
+        """Lazily create and start the shared event stream."""
         self._ensure_started()
-        if self._ws_manager is None:
-            self._ws_manager = SharedWebSocket(
+        if self._events_manager is None:
+            self._events_manager = EventStream(
                 app_base_url=self._app_base_url,
                 api_key=self._api_key,
                 metrics=self._metrics,
             )
-            self._ws_manager.start()
-        return self._ws_manager
+            self._events_manager.start()
+        return self._events_manager
 
     async def wait_until_ready(self, timeout: float = 10.0) -> None:
         """Optionally pre-warm the SDK and wait until the live socket is up.
 
         Eagerly connects config and flags — flushing discovery, pre-fetching
         all flags and configs into the local cache, opening the live-updates
-        WebSocket — and waits for the handshake to complete. After this
+        event stream — and waits for it to come up. After this
         returns, ``flag.get()`` / ``client.config.subscribe()`` hit cache (no
         first-request connect tax) and any ``on_change`` listeners receive
         every server event from this point forward.
 
         Optional: config and flags connect lazily on first live use, so this
-        is purely a pre-warm / WebSocket-ready barrier. Logging integration is
+        is purely a pre-warm / live-updates-ready barrier. Logging integration is
         *not* connected here — call ``await client.logging.install()``
         separately if you want it (it installs adapters and hooks into your
         application's logger, which should be opt-in).
 
         Args:
-            timeout: Maximum seconds to wait for the live-updates WebSocket
-                handshake before giving up. Defaults to ``10.0``.
+            timeout: Maximum seconds to wait for the live-updates stream
+                to connect before giving up. Defaults to ``10.0``.
 
         Raises:
-            TimeoutError: If the WebSocket fails to connect within *timeout* seconds.
+            TimeoutError: If the live-updates stream fails to connect within *timeout* seconds.
         """
         await self.flags._ensure_connected()
         await self.config._ensure_connected()
-        ws = self._ensure_ws()
+        stream = self._ensure_events()
         deadline = time.monotonic() + timeout
-        while ws.connection_status != "connected":
+        while stream.connection_status != "connected":
             if time.monotonic() >= deadline:
                 raise TimeoutError(
-                    f"Live-updates websocket did not connect within {timeout}s (status: {ws.connection_status!r})"
+                    f"Live-updates stream did not connect within {timeout}s (status: {stream.connection_status!r})"
                 )
             await asyncio.sleep(0.05)
 
@@ -725,9 +725,9 @@ class AsyncSmplClient:
         self.logging._close()
         self.flags._close()
         await self.audit._close()
-        if self._ws_manager is not None:
-            self._ws_manager.stop()
-            self._ws_manager = None
+        if self._events_manager is not None:
+            self._events_manager.stop()
+            self._events_manager = None
         # Close the shared per-service async HTTP transports.
         await self._transports.aclose()
 
