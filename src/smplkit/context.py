@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Per-request context stash for context-sensitive evaluation (flags today,
 likely more later).
 

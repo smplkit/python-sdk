@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the level resolution algorithm."""
 
 from unittest.mock import patch

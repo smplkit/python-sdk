@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for ``smplkit.platform.types`` (Color, EnvironmentClassification)."""
 
 from __future__ import annotations

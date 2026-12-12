@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """The Smpl Config client — one unified ``ConfigClient`` / ``AsyncConfigClient``.
 
 Smpl Config has two surfaces on a single client, mirroring how the audit

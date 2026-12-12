@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Stateless helpers shared between the runtime and management flag clients."""
 
 from __future__ import annotations

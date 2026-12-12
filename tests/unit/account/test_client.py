@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for smplkit.account.clients — account settings sync + async sub-clients."""
 
 from __future__ import annotations

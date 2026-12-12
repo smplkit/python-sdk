@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests verifying module accessors return the same instance every time."""
 
 from smplkit.clients import AsyncSmplClient, SmplClient

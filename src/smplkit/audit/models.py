@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Audit resource models exposed by the SDK.
 
 The wrapper layer's domain types — ``Event``, ``Forwarder``,

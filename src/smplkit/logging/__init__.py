@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Smpl Logging SDK module — wraps generated logging client.
 
 ``LoggingClient`` / ``AsyncLoggingClient`` are re-exported from the top-level

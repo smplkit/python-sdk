@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the audit runtime read surfaces — ``client.audit.events.list``,
 ``client.audit.events.get``, ``client.audit.resource_types.list``,
 ``client.audit.event_types.list``, and ``client.audit.categories.list``.

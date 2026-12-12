@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Standalone (non-wired) construction + lifecycle for the fused logging client.
 
 These exercise the paths a ``LoggingClient(api_key=..., ...)`` takes when it is

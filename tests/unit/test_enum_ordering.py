@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Enforce alphabetical-by-name ordering on every handwritten SDK enum.
 
 Generated enums under ``smplkit._generated`` are out of our hands — they

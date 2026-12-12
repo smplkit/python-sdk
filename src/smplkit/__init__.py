@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """smplkit — Official Python SDK for the smplkit platform."""
 
 import enum

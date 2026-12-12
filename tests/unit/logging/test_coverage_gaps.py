@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests targeting specific uncovered lines in logging/_client.py."""
 
 from __future__ import annotations

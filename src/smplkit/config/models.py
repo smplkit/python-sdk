@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Config and AsyncConfig — rich model objects for a single configuration."""
 
 from __future__ import annotations

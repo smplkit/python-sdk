@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for LoggingClient (sync) management API, runtime, and integration."""
 
 from __future__ import annotations

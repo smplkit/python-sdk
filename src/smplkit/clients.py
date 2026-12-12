@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Top-level SDK clients — SmplClient (sync) and AsyncSmplClient (async)."""
 
 from __future__ import annotations

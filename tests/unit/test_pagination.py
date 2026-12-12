@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests that the runtime fetch-all sites loop until short page, and that
 management list methods forward ``page_number`` / ``page_size`` through to
 the generated client.

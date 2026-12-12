@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Stateless conversion helpers for the unified config client.
 
 The fused :class:`smplkit.config.clients.ConfigClient` (and its async

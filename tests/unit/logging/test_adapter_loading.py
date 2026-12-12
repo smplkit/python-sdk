@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for adapter auto-loading and register_adapter()."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """LoguruAdapter — bridges smplkit logging runtime to loguru (experimental)."""
 
 from __future__ import annotations

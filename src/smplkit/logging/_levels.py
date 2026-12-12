@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Bidirectional mapping between Python logging levels and smplkit canonical levels."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Registration buffers backing the SDK's batched-discovery sub-clients.
 
 Four buffer types, each owned by the sub-client that drains it:

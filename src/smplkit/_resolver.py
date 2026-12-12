@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Deep-merge resolution algorithm for config inheritance chains."""
 
 from __future__ import annotations

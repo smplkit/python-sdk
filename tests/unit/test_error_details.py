@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for structured JSON:API error detail surfacing in SDK exceptions."""
 
 from __future__ import annotations

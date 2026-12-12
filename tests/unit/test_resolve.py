@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Integration tests for SmplClient/AsyncSmplClient constructor resolution."""
 
 from __future__ import annotations

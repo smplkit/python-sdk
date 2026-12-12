@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Test version is accessible."""
 
 import smplkit

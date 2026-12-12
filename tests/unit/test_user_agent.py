@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Default User-Agent injection across every transport path.
 
 The platform sits behind a WAF that rejects requests carrying no

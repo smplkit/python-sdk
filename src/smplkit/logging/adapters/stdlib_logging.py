@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """StdlibLoggingAdapter — bridges smplkit logging runtime to Python stdlib logging."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Public types for the Flags SDK: Context, FlagDeclaration, Op, Rule."""
 
 from __future__ import annotations

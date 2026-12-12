@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the SDK-side discovery pipeline:
 
 - ``_ConfigRegistrationBuffer`` (mgmt buffer)

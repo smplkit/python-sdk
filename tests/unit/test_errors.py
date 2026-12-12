@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for SDK error types."""
 
 from smplkit.errors import (

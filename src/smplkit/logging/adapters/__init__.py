@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Pluggable logging framework adapters."""
 
 from __future__ import annotations

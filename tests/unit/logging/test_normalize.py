@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for logger name normalization."""
 
 from smplkit.logging._normalize import normalize_logger_name

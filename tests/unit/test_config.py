@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for SDK configuration resolution."""
 
 from __future__ import annotations

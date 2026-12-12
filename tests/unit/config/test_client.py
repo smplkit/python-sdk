@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the fused ConfigClient and AsyncConfigClient.
 
 The config client exposes one surface: management CRUD + discovery (pure

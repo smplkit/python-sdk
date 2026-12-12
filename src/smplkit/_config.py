@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """SDK configuration resolution: defaults → file → env vars → constructor args."""
 
 from __future__ import annotations

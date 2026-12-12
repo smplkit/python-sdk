@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Shared live-event stream from the app service event gateway.
 
 A single :class:`EventStream` instance is shared across all product

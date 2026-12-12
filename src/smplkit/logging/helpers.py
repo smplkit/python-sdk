@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Stateless helpers shared across the logging clients."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for LoggingAdapter ABC and adapters __init__ lazy loading."""
 
 from __future__ import annotations

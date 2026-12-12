@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for config client helper functions."""
 
 from http import HTTPStatus

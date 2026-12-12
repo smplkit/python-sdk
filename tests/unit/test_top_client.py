@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for SmplClient/AsyncSmplClient construction and the platform/account
 clients they wire up.
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Guard against private-module leaks on the public SDK surface.
 
 Every public class an IDE, ``help()``, ``repr()``, or Sphinx renders shows its

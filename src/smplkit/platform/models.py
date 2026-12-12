@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Active-record models for ``client.platform.*`` resources."""
 
 from __future__ import annotations

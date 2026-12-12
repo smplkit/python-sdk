@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for AsyncLoggingClient — covers all async code paths."""
 
 from __future__ import annotations

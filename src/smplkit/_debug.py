@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Internal debug logging for the smplkit SDK.
 
 Controlled by the ``SMPLKIT_DEBUG`` environment variable.  When enabled

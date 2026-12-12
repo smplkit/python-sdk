@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Unit tests for the Smpl Jobs client — full surface.
 
 Jobs has no runtime/management split: one ``JobsClient`` /

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for smplkit.account.models — account-settings active-record models."""
 
 from __future__ import annotations

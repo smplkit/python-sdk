@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Smpl Platform — cross-cutting CRUD resources on ``client.platform``.
 
 ``client.platform`` groups the account-wide configuration resources that

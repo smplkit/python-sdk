@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """LoggerSource — explicit logger registration descriptor."""
 
 from __future__ import annotations

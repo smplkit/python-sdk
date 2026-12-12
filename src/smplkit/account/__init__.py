@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Smpl Account — account-level settings on ``client.account``.
 
 ``client.account`` exposes the authenticated account's own configuration:

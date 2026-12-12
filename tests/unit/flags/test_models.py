@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the unified Flag model hierarchy (sync and async variants)."""
 
 import asyncio

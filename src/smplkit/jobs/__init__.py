@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Smpl Jobs SDK namespace.
 
 Smpl Jobs runs an HTTP call on a schedule (a 5-field cron expression, a

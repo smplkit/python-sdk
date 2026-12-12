@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the fused FlagsClient and AsyncFlagsClient.
 
 The flags client exposes one surface: management CRUD + discovery (works

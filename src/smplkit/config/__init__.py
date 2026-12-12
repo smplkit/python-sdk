@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Smpl Config SDK module — wraps generated config client."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for EventStream — the shared live-event connection to the app gateway."""
 
 import asyncio

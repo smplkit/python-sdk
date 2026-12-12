@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for logging client helper functions."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Stateless (serverless-ready) modes.
 
 - ``AuditClient(buffered=False)`` / ``AsyncAuditClient(buffered=False)``:

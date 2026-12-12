@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the audit forwarders management surface.
 
 The httpx.MockTransport pattern is reused here — none of these tests

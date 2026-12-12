@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Flag model classes."""
 
 from __future__ import annotations

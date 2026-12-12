@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Smpl Flags SDK module — wraps generated flags client.
 
 The fused ``FlagsClient`` / ``AsyncFlagsClient`` live in

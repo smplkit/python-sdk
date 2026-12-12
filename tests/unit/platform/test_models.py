@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for smplkit.platform.models — environment/service/context-type models."""
 
 from __future__ import annotations

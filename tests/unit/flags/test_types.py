@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for Context and Rule public types."""
 
 import pytest

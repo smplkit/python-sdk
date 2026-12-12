@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Shared helpers used across multiple SDK modules."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the shared _helpers module."""
 
 import asyncio

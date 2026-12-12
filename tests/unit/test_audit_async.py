@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the genuinely-async audit client (``AsyncAuditClient``).
 
 After the audit runtime/management unification the async client is no longer

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the deep-merge resolution algorithm."""
 
 from smplkit._resolver import deep_merge, resolve

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for LoguruAdapter."""
 
 from __future__ import annotations

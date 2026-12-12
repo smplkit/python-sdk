@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Smpl Audit SDK namespace.
 
 The audit subsystem records who did what to which resource and when. A

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Basic tests for SDK client initialization."""
 
 import asyncio

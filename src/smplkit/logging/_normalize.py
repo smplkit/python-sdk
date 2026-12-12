@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Logger name normalization into canonical logger ids."""
 
 from __future__ import annotations

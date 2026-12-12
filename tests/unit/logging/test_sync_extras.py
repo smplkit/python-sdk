@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Additional sync client tests for complete coverage."""
 
 from __future__ import annotations

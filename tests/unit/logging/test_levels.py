@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for level mapping utilities."""
 
 from smplkit.logging._levels import (

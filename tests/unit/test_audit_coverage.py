@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Coverage-targeted tests for the audit namespace.
 
 Fills in branches that ``test_audit.py`` doesn't directly exercise so the

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Internal per-service HTTP transport construction.
 
 The top-level :class:`smplkit.SmplClient` / :class:`smplkit.AsyncSmplClient`

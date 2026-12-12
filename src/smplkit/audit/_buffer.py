@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Bounded in-memory buffer + worker thread for fire-and-forget audit emits.
 
 The buffer caps at ``MAX_BUFFER_SIZE`` to bound memory consumption under

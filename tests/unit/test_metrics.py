@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the internal metrics reporter."""
 
 import asyncio

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Verify generated client code is importable."""
 
 

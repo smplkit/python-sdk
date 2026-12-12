@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the SDK audit namespace."""
 
 from __future__ import annotations

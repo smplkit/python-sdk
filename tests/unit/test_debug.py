@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for the internal SMPLKIT_DEBUG module."""
 
 from __future__ import annotations

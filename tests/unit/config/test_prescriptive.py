@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Tests for prescriptive config access: resolve, subscribe, LiveConfigProxy, change listeners."""
 
 import asyncio

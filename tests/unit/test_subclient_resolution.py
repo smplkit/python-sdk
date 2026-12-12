@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Uniform sub-client config resolution.
 
 Every standalone-constructible sub-client with an environment concept

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Shared fixtures for all tests."""
 
 from __future__ import annotations

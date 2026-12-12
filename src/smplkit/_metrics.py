@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Internal SDK telemetry engine.
 
 Accumulates usage metrics in memory and periodically flushes them to the
