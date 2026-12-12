@@ -2,7 +2,7 @@
 
 [![PyPI Version](https://img.shields.io/pypi/v/smplkit-sdk)](https://pypi.org/project/smplkit-sdk/) [![Build](https://github.com/smplkit/python-sdk/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/smplkit/python-sdk/actions) [![Coverage](https://codecov.io/gh/smplkit/python-sdk/branch/main/graph/badge.svg)](https://codecov.io/gh/smplkit/python-sdk) [![License](https://img.shields.io/pypi/l/smplkit-sdk)](LICENSE) [![Docs](https://img.shields.io/badge/docs-docs.smplkit.com-blue)](https://docs.smplkit.com)
 
-The official Python SDK for [smplkit](https://www.smplkit.com) — simple application infrastructure that just works.
+The official Python SDK for [smplkit](https://github.com/smplkit), an open-source, self-hosted suite of application infrastructure: **Config**, **Flags**, **Logging**, **Audit** and **Jobs**, with Postgres as the only dependency. The SDK talks to a smplkit server that you run yourself; self-hosting docs are coming soon.
 
 ## Installation
 
@@ -297,4 +297,8 @@ Accepted values: `1`, `true`, `yes` (case-insensitive). Any other value (or unse
 
 ## License
 
-MIT
+The Python SDK is licensed under the [MIT License](LICENSE). The smplkit servers and console are licensed under AGPL-3.0; the SDKs and tools are MIT, so you can use them in applications under any license.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Contributors sign a CLA the first time they open a pull request. Please report security issues privately, as described in [SECURITY.md](https://github.com/smplkit/.github/blob/main/SECURITY.md).
