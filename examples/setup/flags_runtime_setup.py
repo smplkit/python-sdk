@@ -7,9 +7,9 @@ from __future__ import annotations
 from smplkit import (
     AsyncSmplClient,
     FlagValue,
+    NotFoundError,
     Op,
     Rule,
-    NotFoundError,
 )
 
 _DEMO_FLAG_IDS = ["checkout-v2", "banner-color", "max-retries"]

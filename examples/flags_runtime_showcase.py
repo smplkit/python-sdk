@@ -19,8 +19,8 @@ import asyncio
 from smplkit import AsyncSmplClient, Context, Op, Rule
 
 from setup.flags_runtime_setup import (
-    setup_runtime_showcase,
     cleanup_runtime_showcase,
+    setup_runtime_showcase,
 )
 
 # ---------------------------------------------------------------------------

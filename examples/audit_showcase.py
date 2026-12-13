@@ -28,7 +28,6 @@ from smplkit.audit import (
 
 from setup.audit_setup import cleanup_showcase, setup_showcase
 
-
 # JSON Logic filter — only forward ``invoice.*`` actions. Events that don't
 # match the filter aren't forwarded (and produce no delivery record).
 # See https://jsonlogic.com for the full operator reference.

@@ -3,3 +3,8 @@ extend = "../pyproject.toml"
 # Showcases follow PEP-8 strict (79 char limit) so they read like stdlib
 # examples, while the rest of the codebase uses the project-wide 120.
 line-length = 79
+
+[lint.isort]
+# ``setup/`` holds the showcases' own helpers; sort it after ``smplkit``
+# rather than alongside third-party packages.
+known-local-folder = ["setup"]
