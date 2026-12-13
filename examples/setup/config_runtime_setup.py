@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Setup and simulation helpers for ``config_runtime_showcase.py``.
 """
 

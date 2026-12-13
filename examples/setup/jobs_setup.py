@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Setup / cleanup helpers for ``jobs_showcase.py``."""
 
 from __future__ import annotations
