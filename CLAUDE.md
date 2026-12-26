@@ -14,7 +14,7 @@ Two-layer architecture per ADR-021:
 make generate
 ```
 
-Spec updates are automated: each source repo (app, config, flags, logging) pushes spec changes to this repo via PR. PRs from `regen/` branches authored by `notmikegorman` are auto-merged after CI passes (see `.github/workflows/auto-merge.yml`).
+Spec updates are automated: when a service's spec changes in the monorepo (`smplkit/smplkit`, `services/<name>/openapi/openapi.json`), its `sdk-regen.yml` workflow opens a PR here. PRs from `regen/` branches authored by `notmikegorman` are auto-merged after CI passes (see `.github/workflows/auto-merge.yml`).
 
 ## Testing
 
