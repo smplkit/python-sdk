@@ -65,7 +65,7 @@ def sync_detailed(
 ) -> Response[Any | ErrorResponse]:
     """Delete SSO Connection
 
-     Soft-delete the account's SSO connection. Domains are preserved.
+     Delete the account's SSO connection. Domains are preserved.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -90,7 +90,7 @@ def sync(
 ) -> Any | ErrorResponse | None:
     """Delete SSO Connection
 
-     Soft-delete the account's SSO connection. Domains are preserved.
+     Delete the account's SSO connection. Domains are preserved.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -111,7 +111,7 @@ async def asyncio_detailed(
 ) -> Response[Any | ErrorResponse]:
     """Delete SSO Connection
 
-     Soft-delete the account's SSO connection. Domains are preserved.
+     Delete the account's SSO connection. Domains are preserved.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -134,7 +134,7 @@ async def asyncio(
 ) -> Any | ErrorResponse | None:
     """Delete SSO Connection
 
-     Soft-delete the account's SSO connection. Domains are preserved.
+     Delete the account's SSO connection. Domains are preserved.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

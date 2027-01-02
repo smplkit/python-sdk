@@ -23,11 +23,12 @@ class SSOConnectionRequest:
             `id` is the server-assigned UUID of the singleton connection row on
             the account; clients never specify it (the URL is
             `/accounts/current/sso_connection` with no id segment). Example: {'attributes': {'acs_url':
-            'https://app.smplkit.com/api/v1/auth/sso/acs', 'created_at': '2026-05-25T11:02:16.616Z', 'default_role':
+            'https://smplkit.example.com/api/app/v1/auth/sso/acs', 'created_at': '2026-05-25T11:02:16.616Z', 'default_role':
             'MEMBER', 'enforced': True, 'group_role_mappings': {'smplkit-admins': 'ADMIN'}, 'oidc_client_id': 'smplkit-
             acme', 'oidc_issuer': 'https://login.acme.com', 'protocol': 'oidc', 'slo_url':
-            'https://app.smplkit.com/api/v1/auth/sso/slo', 'sp_entity_id': 'https://app.smplkit.com/sso/sp', 'updated_at':
-            '2026-05-25T11:02:16.616Z'}, 'id': 'c0ffee01-1234-5678-9abc-def012345678', 'type': 'sso_connection'}.
+            'https://smplkit.example.com/api/app/v1/auth/sso/slo', 'sp_entity_id': 'https://smplkit.example.com/sso/sp',
+            'updated_at': '2026-05-25T11:02:16.616Z'}, 'id': 'c0ffee01-1234-5678-9abc-def012345678', 'type':
+            'sso_connection'}.
     """
 
     data: SSOConnectionResource

@@ -15,27 +15,11 @@ def _get_kwargs(
     provider: OidcProvider,
     *,
     mode: str | Unset = "signin",
-    source: None | str | Unset = UNSET,
-    entry_point: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
 
     params["mode"] = mode
-
-    json_source: str | Unset | None
-    if isinstance(source, Unset):
-        json_source = UNSET
-    else:
-        json_source = source
-    params["source"] = json_source
-
-    json_entry_point: str | Unset | None
-    if isinstance(entry_point, Unset):
-        json_entry_point = UNSET
-    else:
-        json_entry_point = entry_point
-    params["entry_point"] = json_entry_point
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -95,8 +79,6 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     mode: str | Unset = "signin",
-    source: None | str | Unset = UNSET,
-    entry_point: None | str | Unset = UNSET,
 ) -> Response[Any | ErrorResponse]:
     """Begin OIDC Login
 
@@ -105,8 +87,6 @@ def sync_detailed(
     Args:
         provider (OidcProvider):
         mode (str | Unset):  Default: 'signin'.
-        source (None | str | Unset):
-        entry_point (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -119,8 +99,6 @@ def sync_detailed(
     kwargs = _get_kwargs(
         provider=provider,
         mode=mode,
-        source=source,
-        entry_point=entry_point,
     )
 
     response = client.get_httpx_client().request(
@@ -135,8 +113,6 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     mode: str | Unset = "signin",
-    source: None | str | Unset = UNSET,
-    entry_point: None | str | Unset = UNSET,
 ) -> Any | ErrorResponse | None:
     """Begin OIDC Login
 
@@ -145,8 +121,6 @@ def sync(
     Args:
         provider (OidcProvider):
         mode (str | Unset):  Default: 'signin'.
-        source (None | str | Unset):
-        entry_point (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -160,8 +134,6 @@ def sync(
         provider=provider,
         client=client,
         mode=mode,
-        source=source,
-        entry_point=entry_point,
     ).parsed
 
 
@@ -170,8 +142,6 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     mode: str | Unset = "signin",
-    source: None | str | Unset = UNSET,
-    entry_point: None | str | Unset = UNSET,
 ) -> Response[Any | ErrorResponse]:
     """Begin OIDC Login
 
@@ -180,8 +150,6 @@ async def asyncio_detailed(
     Args:
         provider (OidcProvider):
         mode (str | Unset):  Default: 'signin'.
-        source (None | str | Unset):
-        entry_point (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -194,8 +162,6 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         provider=provider,
         mode=mode,
-        source=source,
-        entry_point=entry_point,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -208,8 +174,6 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     mode: str | Unset = "signin",
-    source: None | str | Unset = UNSET,
-    entry_point: None | str | Unset = UNSET,
 ) -> Any | ErrorResponse | None:
     """Begin OIDC Login
 
@@ -218,8 +182,6 @@ async def asyncio(
     Args:
         provider (OidcProvider):
         mode (str | Unset):  Default: 'signin'.
-        source (None | str | Unset):
-        entry_point (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -234,7 +196,5 @@ async def asyncio(
             provider=provider,
             client=client,
             mode=mode,
-            source=source,
-            entry_point=entry_point,
         )
     ).parsed

@@ -20,7 +20,7 @@ class SSODomainResponse:
     Attributes:
         data (SSODomainResource): JSON:API resource envelope for an SSO domain.
 
-            The resource `id` is the domain string itself per ADR-035 (e.g.
+            The resource `id` is the domain string itself (e.g.
             `"acme.com"`). The domain is normalised to lower-case on write. Example: {'attributes': {'created_at':
             '2026-05-25T11:00:00.000Z', 'dns_txt_token': 'smplkit-domain-verification=8c91e7d2a3b4f6e0', 'status':
             'verified', 'updated_at': '2026-05-25T11:02:16.616Z', 'verified_at': '2026-05-25T11:02:16.616Z'}, 'id':

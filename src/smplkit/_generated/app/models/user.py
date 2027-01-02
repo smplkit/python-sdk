@@ -31,7 +31,8 @@ class User:
             has been captured. `null` when no avatar is available — callers should fall back to Gravatar or initials.
         auth_provider (None | str | Unset): Identity provider that authenticates the user, e.g. `google`, `microsoft`,
             or `email`.
-        email_verified (bool | Unset): Whether the user has completed email verification. Default: False.
+        email_verified (bool | Unset): Whether an identity provider has confirmed that the user owns the email address.
+            Default: False.
         role (None | str | Unset): Role the user holds in the current account context. One of `OWNER`, `ADMIN`,
             `MEMBER`, or `VIEWER`.
         account (None | str | Unset): UUID of the account the user is acting within.

@@ -82,12 +82,19 @@ def sync_detailed(
 ) -> Response[AuthTokenResponse | ErrorResponse]:
     """Register
 
-     Creates a new account with email and password and returns an authentication token.
+     Create a user with an email address and password and return an authentication token.
+
+    On a new install, the first user registered sets it up and owns its organization. After that,
+    registering takes an `invitation_token`, and the user joins the inviting organization. Where the
+    install allows open sign-up, a user without an invitation gets an organization of their own.
+
+    Returns `403` when an invitation is needed or was sent to a different email address, `400` or `410`
+    when the invitation can no longer be used, and `409` when the email address is taken.
 
     Args:
-        body (RegisterRequest): Body for the email + password registration endpoint. Example:
-            {'email': 'jane@example.com', 'entry_point': 'GET_STARTED', 'password': 'correct-horse-
-            battery-staple'}.
+        body (RegisterRequest): Body for registering with an email address and password. Example:
+            {'email': 'jane@example.com', 'load_sample_data': True, 'organization_name': 'Acme',
+            'password': 'correct-horse-battery-staple'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -115,12 +122,19 @@ def sync(
 ) -> AuthTokenResponse | ErrorResponse | None:
     """Register
 
-     Creates a new account with email and password and returns an authentication token.
+     Create a user with an email address and password and return an authentication token.
+
+    On a new install, the first user registered sets it up and owns its organization. After that,
+    registering takes an `invitation_token`, and the user joins the inviting organization. Where the
+    install allows open sign-up, a user without an invitation gets an organization of their own.
+
+    Returns `403` when an invitation is needed or was sent to a different email address, `400` or `410`
+    when the invitation can no longer be used, and `409` when the email address is taken.
 
     Args:
-        body (RegisterRequest): Body for the email + password registration endpoint. Example:
-            {'email': 'jane@example.com', 'entry_point': 'GET_STARTED', 'password': 'correct-horse-
-            battery-staple'}.
+        body (RegisterRequest): Body for registering with an email address and password. Example:
+            {'email': 'jane@example.com', 'load_sample_data': True, 'organization_name': 'Acme',
+            'password': 'correct-horse-battery-staple'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -143,12 +157,19 @@ async def asyncio_detailed(
 ) -> Response[AuthTokenResponse | ErrorResponse]:
     """Register
 
-     Creates a new account with email and password and returns an authentication token.
+     Create a user with an email address and password and return an authentication token.
+
+    On a new install, the first user registered sets it up and owns its organization. After that,
+    registering takes an `invitation_token`, and the user joins the inviting organization. Where the
+    install allows open sign-up, a user without an invitation gets an organization of their own.
+
+    Returns `403` when an invitation is needed or was sent to a different email address, `400` or `410`
+    when the invitation can no longer be used, and `409` when the email address is taken.
 
     Args:
-        body (RegisterRequest): Body for the email + password registration endpoint. Example:
-            {'email': 'jane@example.com', 'entry_point': 'GET_STARTED', 'password': 'correct-horse-
-            battery-staple'}.
+        body (RegisterRequest): Body for registering with an email address and password. Example:
+            {'email': 'jane@example.com', 'load_sample_data': True, 'organization_name': 'Acme',
+            'password': 'correct-horse-battery-staple'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -174,12 +195,19 @@ async def asyncio(
 ) -> AuthTokenResponse | ErrorResponse | None:
     """Register
 
-     Creates a new account with email and password and returns an authentication token.
+     Create a user with an email address and password and return an authentication token.
+
+    On a new install, the first user registered sets it up and owns its organization. After that,
+    registering takes an `invitation_token`, and the user joins the inviting organization. Where the
+    install allows open sign-up, a user without an invitation gets an organization of their own.
+
+    Returns `403` when an invitation is needed or was sent to a different email address, `400` or `410`
+    when the invitation can no longer be used, and `409` when the email address is taken.
 
     Args:
-        body (RegisterRequest): Body for the email + password registration endpoint. Example:
-            {'email': 'jane@example.com', 'entry_point': 'GET_STARTED', 'password': 'correct-horse-
-            battery-staple'}.
+        body (RegisterRequest): Body for registering with an email address and password. Example:
+            {'email': 'jane@example.com', 'load_sample_data': True, 'organization_name': 'Acme',
+            'password': 'correct-horse-battery-staple'}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

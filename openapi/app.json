@@ -32,26 +32,6 @@
               "default": "signin",
               "title": "Mode"
             }
-          },
-          {
-            "name": "source",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "nullable": true,
-              "title": "Source"
-            }
-          },
-          {
-            "name": "entry_point",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "nullable": true,
-              "title": "Entry Point"
-            }
           }
         ],
         "responses": {
@@ -212,7 +192,7 @@
           "Auth"
         ],
         "summary": "Register",
-        "description": "Creates a new account with email and password and returns an authentication token.",
+        "description": "Create a user with an email address and password and return an authentication token.\n\nOn a new install, the first user registered sets it up and owns its organization. After that, registering takes an `invitation_token`, and the user joins the inviting organization. Where the install allows open sign-up, a user without an invitation gets an organization of their own.\n\nReturns `403` when an invitation is needed or was sent to a different email address, `400` or `410` when the invitation can no longer be used, and `409` when the email address is taken.",
         "operationId": "register",
         "requestBody": {
           "content": {
@@ -350,34 +330,92 @@
         }
       }
     },
-    "/api/v1/auth/verify-email": {
+    "/api/v1/auth/forgot_password": {
       "post": {
         "tags": [
           "Auth"
         ],
-        "summary": "Verify Email",
-        "description": "Verifies a user's email address using the token from the verification email.",
-        "operationId": "verify_email",
+        "summary": "Forgot Password",
+        "description": "Email a link for choosing a new password to the user with this email address. The link works once and expires after 1 hour.\n\nThe response is the same whether or not the user exists. No email is sent to a user who signs in through an identity provider, or when the install has no mail server; an administrator can create a link instead.",
+        "operationId": "forgot_password",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VerifyEmailRequest"
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "Successful Response",
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Validation error or malformed request",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthTokenResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset_password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Reset Password",
+        "description": "Choose a new password with the token from a reset link. Sessions started before then stop working. Returns `400` when the token is unknown, already used, replaced by a newer one or expired.",
+        "operationId": "reset_password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "400": {
             "description": "Validation error or malformed request",
@@ -440,66 +478,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/auth/resend-verification": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "summary": "Resend Verification Email",
-        "description": "Resends the email verification link to the authenticated user.",
-        "operationId": "resend_verification",
-        "responses": {
-          "204": {
-            "description": "Successful Response"
           },
           "400": {
             "description": "Validation error or malformed request",
@@ -642,6 +620,76 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Validation error or malformed request",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authentication",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/current/password": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Change Password",
+        "description": "Change the signed-in user's password. Every session started before then stops working, including the one used for this request, so sign in again with the new password. Returns `400` when the current password is wrong, or when the user signs in through an identity provider and has none.",
+        "operationId": "change_password",
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "400": {
             "description": "Validation error or malformed request",
@@ -837,7 +885,7 @@
           "Account"
         ],
         "summary": "Delete Current Account",
-        "description": "Delete the current account and all associated data. By default the account is soft-deleted and may be restored by contacting support. Set `purge=true` to permanently and irreversibly erase the account and all of its data across every service, with no possibility of recovery.",
+        "description": "Delete the current account and all associated data. By default the account stops working at once and is erased after 30 days. Set `purge=true` to permanently and irreversibly erase the account and all of its data across every service, with no possibility of recovery.",
         "operationId": "delete_account",
         "security": [
           {
@@ -851,11 +899,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "When true, permanently and irreversibly erase the account and all of its data with no possibility of recovery. When false (the default), the account is soft-deleted and may be restored.",
+              "description": "When true, permanently and irreversibly erase the account and all of its data with no possibility of recovery. When false (the default), the account is erased after 30 days.",
               "default": false,
               "title": "Purge"
             },
-            "description": "When true, permanently and irreversibly erase the account and all of its data with no possibility of recovery. When false (the default), the account is soft-deleted and may be restored."
+            "description": "When true, permanently and irreversibly erase the account and all of its data with no possibility of recovery. When false (the default), the account is erased after 30 days."
           }
         ],
         "responses": {
@@ -3955,7 +4003,7 @@
           "Invitations"
         ],
         "summary": "Bulk Create Invitations",
-        "description": "Send one or more invitations to join the account.",
+        "description": "Invite one or more people to join the account. Each invitation carries an `accept_url` to pass on. Where the install has a mail server, invitations are emailed too.",
         "operationId": "create_invitations",
         "security": [
           {
@@ -4254,7 +4302,7 @@
           "Invitations"
         ],
         "summary": "Resend Invitation",
-        "description": "Resend a pending invitation email by id.",
+        "description": "Renew a pending invitation for another 7 days and, where the install has a mail server, email it again.",
         "operationId": "resend_invitation",
         "security": [
           {
@@ -4333,7 +4381,7 @@
           "Invitations"
         ],
         "summary": "Accept Invitation",
-        "description": "Accept an invitation using a token from the invitation email.",
+        "description": "Accept an invitation as the signed-in user, with the token from the invitation link.",
         "operationId": "accept_invitation",
         "requestBody": {
           "content": {
@@ -5222,209 +5270,6 @@
         }
       }
     },
-    "/api/v1/email-registrations": {
-      "post": {
-        "tags": [
-          "Email Registrations"
-        ],
-        "summary": "Register for Launch List",
-        "description": "Submit an email address to the smplkit launch list. Sends a notification to support@smplkit.com. No authentication required. Nothing is persisted.",
-        "operationId": "create_email_registration",
-        "requestBody": {
-          "content": {
-            "application/vnd.api+json": {
-              "schema": {
-                "additionalProperties": true,
-                "type": "object",
-                "title": "Body"
-              },
-              "examples": {
-                "launch_list": {
-                  "summary": "Join launch list",
-                  "value": {
-                    "data": {
-                      "type": "email_registration",
-                      "attributes": {
-                        "email": "you@example.com"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Registration accepted"
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Resource type mismatch",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/emails": {
-      "post": {
-        "tags": [
-          "Emails"
-        ],
-        "summary": "Send Contact Us Email",
-        "description": "Send a contact-us message. Delivers two emails: a ticket to support with Reply-To set to the user, and an auto-response to the user. Nothing is persisted; the returned id is for correlation only.",
-        "operationId": "send_contact_email",
-        "requestBody": {
-          "content": {
-            "application/vnd.api+json": {
-              "schema": {
-                "additionalProperties": true,
-                "type": "object",
-                "title": "Body"
-              },
-              "examples": {
-                "contact_us": {
-                  "summary": "Billing question",
-                  "value": {
-                    "data": {
-                      "type": "email",
-                      "attributes": {
-                        "topic": "billing",
-                        "body": "Hi, I have a question about the pro plan pricing..."
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmailResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Resource type mismatch",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Email send failure",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/api/v1/metric_names": {
       "get": {
         "tags": [
@@ -5923,26 +5768,6 @@
         ],
         "parameters": [
           {
-            "name": "filter[account]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "nullable": true,
-              "title": "Filter[Account]"
-            }
-          },
-          {
-            "name": "filter[email]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "nullable": true,
-              "title": "Filter[Email]"
-            }
-          },
-          {
             "name": "filter[search]",
             "in": "query",
             "required": false,
@@ -6301,880 +6126,14 @@
         }
       }
     },
-    "/api/v1/plans": {
-      "get": {
-        "tags": [
-          "Plans"
-        ],
-        "summary": "List Plans",
-        "description": "Return all plan tier definitions as JSON:API resources.\n\nDefault sort is `sort_order` ascending \u2014 the natural ladder defined in\n`plans.yaml`. Pass `sort=display_name` for an alphabetical view.",
-        "operationId": "list_plans",
-        "parameters": [
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "description": "Field to sort by. Prefix with `-` for descending order. Default: `sort_order`. Allowed values: `display_name`, `-display_name`, `id`, `-id`, `sort_order`, `-sort_order`.",
-              "enum": [
-                "display_name",
-                "-display_name",
-                "id",
-                "-id",
-                "sort_order",
-                "-sort_order"
-              ],
-              "default": "sort_order",
-              "title": "Sort"
-            },
-            "description": "Field to sort by. Prefix with `-` for descending order. Default: `sort_order`. Allowed values: `display_name`, `-display_name`, `id`, `-id`, `sort_order`, `-sort_order`."
-          },
-          {
-            "name": "page[number]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error.",
-              "default": 1,
-              "title": "Page[Number]"
-            },
-            "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error."
-          },
-          {
-            "name": "page[size]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error.",
-              "default": 1000,
-              "title": "Page[Size]"
-            },
-            "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error."
-          },
-          {
-            "name": "meta[total]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`.",
-              "default": false,
-              "title": "Meta[Total]"
-            },
-            "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanListResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/products": {
-      "get": {
-        "tags": [
-          "Products"
-        ],
-        "summary": "List Products",
-        "description": "Return all products with their plans, limits, and marketing content.\n\nDefault sort is `display_name` ascending.",
-        "operationId": "list_products",
-        "parameters": [
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "description": "Field to sort by. Prefix with `-` for descending order. Default: `display_name`. Allowed values: `display_name`, `-display_name`, `id`, `-id`.",
-              "enum": [
-                "display_name",
-                "-display_name",
-                "id",
-                "-id"
-              ],
-              "default": "display_name",
-              "title": "Sort"
-            },
-            "description": "Field to sort by. Prefix with `-` for descending order. Default: `display_name`. Allowed values: `display_name`, `-display_name`, `id`, `-id`."
-          },
-          {
-            "name": "page[number]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error.",
-              "default": 1,
-              "title": "Page[Number]"
-            },
-            "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error."
-          },
-          {
-            "name": "page[size]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error.",
-              "default": 1000,
-              "title": "Page[Size]"
-            },
-            "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error."
-          },
-          {
-            "name": "meta[total]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`.",
-              "default": false,
-              "title": "Meta[Total]"
-            },
-            "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProductListResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/discount_tiers": {
-      "get": {
-        "tags": [
-          "Discount Tiers"
-        ],
-        "summary": "List Discount Tiers",
-        "description": "Return the multi-product volume discount schedule.\n\nEach tier is identified by the minimum number of paid products at\nwhich the discount applies. The first tier (1 product) carries no\ndiscount; subsequent tiers grant a progressively larger percent off\nevery paid subscription item. Default sort is `products_count`\nascending, which is the natural ladder customers traverse as they\nadd products.",
-        "operationId": "list_discount_tiers",
-        "parameters": [
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "description": "Field to sort by. Prefix with `-` for descending order. Default: `products_count`. Allowed values: `percent_off`, `-percent_off`, `products_count`, `-products_count`.",
-              "enum": [
-                "percent_off",
-                "-percent_off",
-                "products_count",
-                "-products_count"
-              ],
-              "default": "products_count",
-              "title": "Sort"
-            },
-            "description": "Field to sort by. Prefix with `-` for descending order. Default: `products_count`. Allowed values: `percent_off`, `-percent_off`, `products_count`, `-products_count`."
-          },
-          {
-            "name": "page[number]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error.",
-              "default": 1,
-              "title": "Page[Number]"
-            },
-            "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error."
-          },
-          {
-            "name": "page[size]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error.",
-              "default": 1000,
-              "title": "Page[Size]"
-            },
-            "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error."
-          },
-          {
-            "name": "meta[total]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`.",
-              "default": false,
-              "title": "Meta[Total]"
-            },
-            "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DiscountTierListResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/accounts/current/subscription": {
-      "get": {
-        "tags": [
-          "Subscription"
-        ],
-        "summary": "Get Current Subscription",
-        "description": "Return the authenticated account's subscription, or 404 if none exists.",
-        "operationId": "get_current_subscription",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubscriptionResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "put": {
-        "tags": [
-          "Subscription"
-        ],
-        "summary": "Replace Current Subscription",
-        "description": "Replace the authenticated account's subscription with the desired state.",
-        "operationId": "put_current_subscription",
-        "requestBody": {
-          "content": {
-            "application/vnd.api+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubscriptionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubscriptionResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/accounts/current/subscription/actions/preview": {
+    "/api/v1/users/{id}/actions/create_password_reset": {
       "post": {
         "tags": [
-          "Subscription"
+          "Users"
         ],
-        "summary": "Preview Subscription Change",
-        "description": "Project the result of replacing the subscription with the desired state.\n\nNo database or billing-provider changes are made; safe to call as the\ncustomer iterates on a plan picker.",
-        "operationId": "preview_current_subscription",
-        "requestBody": {
-          "content": {
-            "application/vnd.api+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubscriptionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubscriptionPreviewResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/accounts/{account_id}/subscription": {
-      "put": {
-        "tags": [
-          "Subscription"
-        ],
-        "summary": "Replace Account Subscription (admin)",
-        "description": "Admin replacement of a specific account's subscription.\n\nAccepts the same body shape as the customer endpoint plus\n``discount_override_pct``. Setting the override to 100 skips the billing\nprovider entirely; lowering it below 100 requires a payment method on\nfile for the target account.",
-        "operationId": "admin_put_account_subscription",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "account_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Account Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/vnd.api+json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminSubscriptionRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubscriptionResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/payment_methods": {
-      "get": {
-        "tags": [
-          "Billing"
-        ],
-        "summary": "List Payment Methods",
-        "description": "List all payment methods for the account. Default is returned first, then newest first.",
-        "operationId": "list_payment_methods",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "description": "Field to sort by. Prefix with `-` for descending order. Default: `-created_at`. Allowed values: `created_at`, `-created_at`, `exp_year`, `-exp_year`, `is_default`, `-is_default`, `updated_at`, `-updated_at`.",
-              "enum": [
-                "created_at",
-                "-created_at",
-                "exp_year",
-                "-exp_year",
-                "is_default",
-                "-is_default",
-                "updated_at",
-                "-updated_at"
-              ],
-              "default": "-created_at",
-              "title": "Sort"
-            },
-            "description": "Field to sort by. Prefix with `-` for descending order. Default: `-created_at`. Allowed values: `created_at`, `-created_at`, `exp_year`, `-exp_year`, `is_default`, `-is_default`, `updated_at`, `-updated_at`."
-          },
-          {
-            "name": "page[number]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error.",
-              "default": 1,
-              "title": "Page[Number]"
-            },
-            "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error."
-          },
-          {
-            "name": "page[size]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error.",
-              "default": 1000,
-              "title": "Page[Size]"
-            },
-            "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error."
-          },
-          {
-            "name": "meta[total]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`.",
-              "default": false,
-              "title": "Meta[Total]"
-            },
-            "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaymentMethodListResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Billing"
-        ],
-        "summary": "Add Payment Method",
-        "description": "Register a Stripe payment method (`pm_...`) on the account. The client first creates the Stripe payment method using a SetupIntent and Stripe Elements, then submits its identifier here to persist it.",
-        "operationId": "create_payment_method",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/vnd.api+json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddPaymentMethodBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaymentMethodResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/payment_methods/{id}": {
-      "get": {
-        "tags": [
-          "Billing"
-        ],
-        "summary": "Get Payment Method",
-        "description": "Return a payment method by id.",
-        "operationId": "get_payment_method",
+        "summary": "Create Password Reset",
+        "description": "Create a one-time link with which a user chooses a new password, for you to pass on to them. It expires after 24 hours and replaces any earlier one.\n\nRequires a signed-in `OWNER` or `ADMIN`; only an `OWNER` can do this for another `OWNER`. Returns `400` for a user who signs in through an identity provider.",
+        "operationId": "create_password_reset",
         "security": [
           {
             "HTTPBearer": []
@@ -7198,7 +6157,7 @@
             "content": {
               "application/vnd.api+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaymentMethodResponse"
+                  "$ref": "#/components/schemas/PasswordResetResponse"
                 }
               }
             }
@@ -7244,532 +6203,6 @@
             }
           }
         }
-      },
-      "put": {
-        "tags": [
-          "Billing"
-        ],
-        "summary": "Update Payment Method",
-        "description": "Update the mutable fields of a payment method (`billing_details`, `exp_month`, `exp_year`). The `default` flag is not mutable via PUT \u2014 use the `set_default` action instead.",
-        "operationId": "update_payment_method",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/vnd.api+json": {
-              "schema": {
-                "$ref": "#/components/schemas/PaymentMethodRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaymentMethodResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Billing"
-        ],
-        "summary": "Delete Payment Method",
-        "description": "Delete a payment method. Returns 409 if this is the only payment method on file and the account has an active paid subscription. If the deleted payment method was the default, the oldest remaining payment method is promoted to default.",
-        "operationId": "delete_payment_method",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/payment_methods/{id}/actions/set_default": {
-      "post": {
-        "tags": [
-          "Billing"
-        ],
-        "summary": "Set Default Payment Method",
-        "description": "Mark this payment method as the account's default. Idempotent: returns 200 with no changes when the payment method is already the default.",
-        "operationId": "set_default_payment_method",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaymentMethodResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/invoices": {
-      "get": {
-        "tags": [
-          "Billing"
-        ],
-        "summary": "List Invoices",
-        "description": "Return invoice history for the account from Stripe.\n\nDefault sort is `-created_at` (newest first). The endpoint fetches the\nmost recent 100 invoices from Stripe (its per-request cap) and pages\nover the result in memory; clients should not depend on more than 100\ninvoices being visible at once.",
-        "operationId": "list_invoices",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "description": "Field to sort by. Prefix with `-` for descending order. Default: `-created_at`. Allowed values: `created_at`, `-created_at`, `status`, `-status`, `total`, `-total`.",
-              "enum": [
-                "created_at",
-                "-created_at",
-                "status",
-                "-status",
-                "total",
-                "-total"
-              ],
-              "default": "-created_at",
-              "title": "Sort"
-            },
-            "description": "Field to sort by. Prefix with `-` for descending order. Default: `-created_at`. Allowed values: `created_at`, `-created_at`, `status`, `-status`, `total`, `-total`."
-          },
-          {
-            "name": "page[number]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error.",
-              "default": 1,
-              "title": "Page[Number]"
-            },
-            "description": "1-based page number to return. Optional; defaults to `1` when omitted. Must be `>= 1` \u2014 requests with a smaller value are rejected with a 400 error."
-          },
-          {
-            "name": "page[size]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error.",
-              "default": 1000,
-              "title": "Page[Size]"
-            },
-            "description": "Number of items per page. Optional; defaults to `1000` when omitted. Must be between `1` and `1000` inclusive \u2014 requests outside that range are rejected with a 400 error."
-          },
-          {
-            "name": "meta[total]",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`.",
-              "default": false,
-              "title": "Meta[Total]"
-            },
-            "description": "When `true`, the response's `meta.pagination` block includes `total` (the total number of matching items across all pages) and `total_pages`. Computing these requires an extra `COUNT` query, so omit (or pass `false`) when the totals are not needed. Defaults to `false`."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvoiceListResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/invoices/{invoice_id}": {
-      "get": {
-        "tags": [
-          "Billing"
-        ],
-        "summary": "Get Invoice",
-        "description": "Return a single invoice by id. Supports content negotiation via the\n`Accept` header:\n\n- `application/pdf` \u2014 streams the invoice PDF.\n- `application/vnd.api+json`, `application/json`, or absent \u2014 returns\n  the JSON:API invoice resource.\n- Any other value \u2014 `406 Not Acceptable`.",
-        "operationId": "get_invoice",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "invoice_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Invoice Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response. Content type depends on the Accept header: application/vnd.api+json returns a JSON:API invoice resource; application/pdf streams the invoice PDF from Stripe.",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvoiceSingleResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "406": {
-            "description": "Accept header specifies an unsupported media type",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Billing provider (Stripe) unavailable",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/functions/setup_intent/actions/execute": {
-      "post": {
-        "tags": [
-          "Billing"
-        ],
-        "summary": "Execute Setup Intent",
-        "description": "Create a Stripe SetupIntent for adding a payment method without an\nimmediate charge. Returns the `client_secret` to pass to Stripe Elements\nin the browser.",
-        "operationId": "execute_setup_intent",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SetupIntentResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error or malformed request",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authentication",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded",
-            "content": {
-              "application/vnd.api+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     },
     "/api/v1/accounts/current/sso_connection": {
@@ -7918,7 +6351,7 @@
           "SSO"
         ],
         "summary": "Delete SSO Connection",
-        "description": "Soft-delete the account's SSO connection. Domains are preserved.",
+        "description": "Delete the account's SSO connection. Domains are preserved.",
         "operationId": "delete_sso_connection",
         "responses": {
           "204": {
@@ -8292,21 +6725,6 @@
             "description": "Stable URL-safe identifier for the account, derived from the account name at creation. Used in console URLs and other places that prefer a human-readable handle.",
             "readOnly": true
           },
-          "has_stripe_customer": {
-            "type": "boolean",
-            "title": "Has Stripe Customer",
-            "description": "`true` once the account has been linked to a billing provider customer record.",
-            "default": false,
-            "readOnly": true
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "title": "Expires At",
-            "description": "When the account is scheduled to expire. `null` for accounts with no expiry.",
-            "readOnly": true
-          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -8323,33 +6741,11 @@
             "description": "When the account was deleted. `null` for active accounts.",
             "readOnly": true
           },
-          "product_subscriptions": {
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true,
-            "title": "Product Subscriptions",
-            "description": "Map of product key to the account's subscription summary for that product, including plan, status, and entitlement limits.",
-            "readOnly": true
-          },
-          "entry_point": {
-            "type": "string",
-            "nullable": true,
-            "title": "Entry Point",
-            "description": "How the account first reached smplkit (e.g. `LOGIN`, `GET_STARTED`, `LIVE_DEMO`).",
-            "readOnly": true
-          },
           "show_sample_data": {
             "type": "boolean",
             "nullable": true,
             "title": "Show Sample Data",
-            "description": "Whether the account is currently configured to display the sample dataset alongside the customer's own resources.",
-            "readOnly": true
-          },
-          "discount_override_pct": {
-            "type": "integer",
-            "nullable": true,
-            "title": "Discount Override Pct",
-            "description": "Custom discount percentage applied to the account in place of the volume-based discount schedule. `null` means the volume schedule applies. Who set it, when, and why are captured in the audit-event stream rather than on the subscription row.",
+            "description": "Whether the account is currently configured to display the sample dataset alongside its own resources.",
             "readOnly": true
           }
         },
@@ -8358,10 +6754,9 @@
           "name"
         ],
         "title": "Account",
-        "description": "A tenant of smplkit \u2014 the unit of isolation that owns all of a\ncustomer's resources (environments, contexts, API keys, and so on).",
+        "description": "An organization in smplkit, which owns its environments, contexts,\nAPI keys and every other resource.",
         "example": {
           "created_at": "2026-03-20T11:02:16.616Z",
-          "has_stripe_customer": false,
           "key": "acme_corp",
           "name": "Acme Corp"
         }
@@ -8407,7 +6802,6 @@
         "example": {
           "attributes": {
             "created_at": "2026-03-20T11:02:16.616Z",
-            "has_stripe_customer": false,
             "key": "acme_corp",
             "name": "Acme Corp"
           },
@@ -8451,158 +6845,6 @@
         "example": {
           "confirm": true,
           "generate_sample_data": false
-        }
-      },
-      "AddPaymentMethodAttributes": {
-        "properties": {
-          "stripe_payment_method_id": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Stripe Payment Method Id",
-            "description": "Identifier of the Stripe payment method to register on the account, e.g. `pm_1234567890abcdef`."
-          },
-          "default": {
-            "type": "boolean",
-            "title": "Default",
-            "description": "When `true`, make the newly registered payment method the account's default. The first payment method on an account is always set as default regardless of this field.",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "stripe_payment_method_id"
-        ],
-        "title": "AddPaymentMethodAttributes",
-        "description": "Attributes accepted when registering a new payment method.\n\nThe customer first creates a Stripe payment method client-side using\nStripe Elements, then submits its `pm_...` identifier here to persist\nit on the account.",
-        "example": {
-          "default": false,
-          "stripe_payment_method_id": "pm_1234567890abcdef"
-        }
-      },
-      "AddPaymentMethodBody": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/AddPaymentMethodData"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "AddPaymentMethodBody",
-        "description": "JSON:API request envelope for registering a new payment method.",
-        "example": {
-          "data": {
-            "attributes": {
-              "default": false,
-              "stripe_payment_method_id": "pm_1234567890abcdef"
-            },
-            "type": "payment_method"
-          }
-        }
-      },
-      "AddPaymentMethodData": {
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "payment_method"
-            ],
-            "title": "Type"
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/AddPaymentMethodAttributes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "AddPaymentMethodData",
-        "description": "Resource object for the add-payment-method request."
-      },
-      "AdminSubscriptionRequest": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/AdminSubscriptionRequestResource"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "AdminSubscriptionRequest",
-        "description": "Admin-scope request envelope for replacing a subscription."
-      },
-      "AdminSubscriptionRequestAttributes": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/SubscriptionItemRequest"
-            },
-            "type": "array",
-            "title": "Items",
-            "description": "Desired enrollments. Products listed are scheduled to be on the specified plan immediately (for upgrades and new enrollments) or at the end of the current billing period (for downgrades). Products not listed are scheduled to be dropped at the end of the current billing period."
-          },
-          "payment_method": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "title": "Payment Method",
-            "description": "Optional identifier of the payment method to bill against. If omitted, the account's default payment method is used."
-          },
-          "discount_override_pct": {
-            "type": "integer",
-            "nullable": true,
-            "title": "Discount Override Pct",
-            "description": "Administrator-set discount percentage (0\u2013100). When set, the multi-product discount schedule is bypassed and this value is used directly. Setting `100` skips the billing provider entirely \u2014 the customer pays nothing. Pass `null` to clear any existing override and revert to the multi-product discount schedule."
-          }
-        },
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "title": "AdminSubscriptionRequestAttributes",
-        "description": "Same as the customer request body plus the admin-only override field."
-      },
-      "AdminSubscriptionRequestResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true,
-            "title": "Id"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "subscription"
-            ],
-            "title": "Type",
-            "description": "JSON:API resource type."
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/AdminSubscriptionRequestAttributes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "AdminSubscriptionRequestResource",
-        "description": "Admin-scope resource object for a subscription update request.",
-        "example": {
-          "attributes": {
-            "discount_override_pct": 100,
-            "items": [
-              {
-                "plan": "pro",
-                "product": "audit"
-              }
-            ]
-          },
-          "type": "subscription"
         }
       },
       "ApiKey": {
@@ -8817,17 +7059,34 @@
         "title": "AuthTokenResponse",
         "description": "Authentication token issued on successful login or registration."
       },
-      "ContactTopic": {
-        "type": "string",
-        "enum": [
-          "billing",
-          "technical",
-          "feature_request",
-          "account",
-          "other"
+      "ChangePasswordRequest": {
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Current Password",
+            "description": "The password in use now."
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "New Password",
+            "description": "The new password. Must be at least 8 characters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
         ],
-        "title": "ContactTopic",
-        "description": "Topic options accepted on contact-us submissions."
+        "title": "ChangePasswordRequest",
+        "description": "Body for changing the current user's password.",
+        "example": {
+          "current_password": "correct-horse-battery-staple",
+          "new_password": "tranquil-otter-paints-lighthouses"
+        }
       },
       "Context": {
         "properties": {
@@ -9252,164 +7511,6 @@
           "type": "context_value"
         }
       },
-      "DiscountTier": {
-        "properties": {
-          "products_count": {
-            "type": "integer",
-            "title": "Products Count",
-            "description": "Minimum number of paid product subscriptions a customer must hold for this tier's discount to apply. Counts above the highest defined tier are clamped to that tier."
-          },
-          "percent_off": {
-            "type": "integer",
-            "title": "Percent Off",
-            "description": "Discount percentage applied to every paid subscription item when the customer holds at least ``products_count`` paid products. 0 means no discount at this tier."
-          }
-        },
-        "type": "object",
-        "required": [
-          "products_count",
-          "percent_off"
-        ],
-        "title": "DiscountTier",
-        "description": "A single tier of the multi-product volume discount schedule."
-      },
-      "DiscountTierListResponse": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/DiscountTierResource"
-            },
-            "type": "array",
-            "title": "Data"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/ListMeta"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "DiscountTierListResponse",
-        "description": "JSON:API collection response for the volume discount schedule."
-      },
-      "DiscountTierResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true,
-            "title": "Id"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "discount_tier"
-            ],
-            "title": "Type"
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/DiscountTier"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "DiscountTierResource",
-        "description": "JSON:API resource envelope for a volume discount tier.",
-        "example": {
-          "attributes": {
-            "percent_off": 15,
-            "products_count": 2
-          },
-          "id": "2",
-          "type": "discount_tier"
-        }
-      },
-      "Email": {
-        "properties": {
-          "topic": {
-            "$ref": "#/components/schemas/ContactTopic",
-            "description": "Categorization of the message used to route it to the right inbox."
-          },
-          "body": {
-            "type": "string",
-            "maxLength": 10000,
-            "minLength": 1,
-            "title": "Body",
-            "description": "Free-form text of the message. Trimmed before validation."
-          },
-          "sent_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "title": "Sent At",
-            "description": "When the message was accepted by the server.",
-            "readOnly": true
-          }
-        },
-        "type": "object",
-        "required": [
-          "topic",
-          "body"
-        ],
-        "title": "Email",
-        "description": "A contact-us submission. Sending the resource delivers a support\nticket and an auto-response email; nothing is persisted. The `id`\nreturned on the response is a per-request correlation identifier.",
-        "example": {
-          "body": "Hi, I have a question about the pro plan pricing...",
-          "topic": "billing"
-        }
-      },
-      "EmailResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true,
-            "title": "Id"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "email"
-            ],
-            "title": "Type"
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/Email"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "EmailResource",
-        "description": "JSON:API resource envelope for a contact-us submission.\n\n`id` must not be specified for create requests (the server assigns it).",
-        "example": {
-          "attributes": {
-            "body": "Hi, I have a question about the pro plan pricing...",
-            "sent_at": "2026-04-22T14:32:01.234Z",
-            "topic": "billing"
-          },
-          "id": "d4e5f6a7-b8c9-0123-defa-234567890123",
-          "type": "email"
-        }
-      },
-      "EmailResponse": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/EmailResource"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "EmailResponse",
-        "description": "JSON:API single-resource response envelope for a contact-us message."
-      },
       "Environment": {
         "properties": {
           "name": {
@@ -9438,7 +7539,7 @@
           "managed": {
             "type": "boolean",
             "title": "Managed",
-            "description": "When `true`, per-environment resource values can be set against this environment and it counts toward the account's managed-environments quota. When `false`, the environment is view-only: existing values are displayed for comparison but no new values can be written. Promotion and demotion flip this boolean via `PUT /api/v1/environments/{id}`; promotion is subject to the quota.",
+            "description": "When `true`, per-environment resource values can be set against this environment. When `false`, the environment is view-only: existing values are displayed for comparison but no new values can be written. Promotion and demotion flip this boolean via `PUT /api/v1/environments/{id}`.",
             "default": false
           },
           "created_at": {
@@ -9743,6 +7844,25 @@
         ],
         "title": "ErrorResponse",
         "description": "JSON:API error response envelope."
+      },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email",
+            "description": "Email address of the user who forgot their password."
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "ForgotPasswordRequest",
+        "description": "Body for requesting a password-reset email.",
+        "example": {
+          "email": "jane@example.com"
+        }
       },
       "Group": {
         "properties": {
@@ -10133,6 +8253,13 @@
             "description": "Single-use token that the recipient redeems to accept the invitation. Echoed on responses so the inviting client can construct the acceptance link.",
             "readOnly": true
           },
+          "accept_url": {
+            "type": "string",
+            "nullable": true,
+            "title": "Accept Url",
+            "description": "Link the recipient opens to accept the invitation. Present only while the invitation is pending, and only for an `OWNER` or `ADMIN` of the inviting account.",
+            "readOnly": true
+          },
           "expires_at": {
             "type": "string",
             "format": "date-time",
@@ -10177,7 +8304,7 @@
             "type": "string",
             "minLength": 1,
             "title": "Token",
-            "description": "Invitation token from the email link."
+            "description": "Token from the invitation link."
           }
         },
         "type": "object",
@@ -10332,206 +8459,6 @@
         ],
         "title": "InvitationResponse",
         "description": "JSON:API single-resource response envelope for an invitation."
-      },
-      "Invoice": {
-        "properties": {
-          "number": {
-            "type": "string",
-            "nullable": true,
-            "title": "Number",
-            "description": "Invoice number assigned by the billing provider."
-          },
-          "status": {
-            "type": "string",
-            "title": "Status",
-            "description": "Invoice lifecycle state, e.g. `draft`, `open`, `paid`, `uncollectible`, `void`."
-          },
-          "amount_due": {
-            "type": "integer",
-            "title": "Amount Due",
-            "description": "Amount owed on the invoice in the smallest currency unit (e.g. cents)."
-          },
-          "amount_paid": {
-            "type": "integer",
-            "title": "Amount Paid",
-            "description": "Amount paid against the invoice in the smallest currency unit."
-          },
-          "currency": {
-            "type": "string",
-            "title": "Currency",
-            "description": "ISO 4217 currency code, e.g. `usd`."
-          },
-          "description": {
-            "type": "string",
-            "nullable": true,
-            "title": "Description",
-            "description": "Human-readable summary of the invoice's line items."
-          },
-          "period_start": {
-            "type": "string",
-            "nullable": true,
-            "title": "Period Start",
-            "description": "Start of the service period the invoice covers (ISO 8601)."
-          },
-          "period_end": {
-            "type": "string",
-            "nullable": true,
-            "title": "Period End",
-            "description": "End of the service period the invoice covers (ISO 8601)."
-          },
-          "created_at": {
-            "type": "string",
-            "nullable": true,
-            "title": "Created At",
-            "description": "When the invoice was created (ISO 8601)."
-          },
-          "paid_at": {
-            "type": "string",
-            "nullable": true,
-            "title": "Paid At",
-            "description": "When the invoice was paid in full (ISO 8601), or `null` if unpaid."
-          },
-          "hosted_invoice_url": {
-            "type": "string",
-            "nullable": true,
-            "title": "Hosted Invoice Url",
-            "description": "Link to the hosted invoice page."
-          },
-          "invoice_pdf": {
-            "type": "string",
-            "nullable": true,
-            "title": "Invoice Pdf",
-            "description": "Link to the PDF rendering of the invoice."
-          }
-        },
-        "type": "object",
-        "required": [
-          "number",
-          "status",
-          "amount_due",
-          "amount_paid",
-          "currency",
-          "description",
-          "period_start",
-          "period_end",
-          "created_at",
-          "paid_at",
-          "hosted_invoice_url",
-          "invoice_pdf"
-        ],
-        "title": "Invoice",
-        "description": "A billing invoice issued for the account."
-      },
-      "InvoiceListResponse": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/InvoiceResource"
-            },
-            "type": "array",
-            "title": "Data"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/ListMeta"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "InvoiceListResponse",
-        "description": "JSON:API collection response for invoices."
-      },
-      "InvoiceResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true,
-            "title": "Id"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "invoice"
-            ],
-            "title": "Type"
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/Invoice"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "InvoiceResource",
-        "description": "JSON:API resource envelope for an invoice.",
-        "example": {
-          "attributes": {
-            "amount_due": 2900,
-            "amount_paid": 2900,
-            "created_at": "2026-03-01T00:00:00Z",
-            "currency": "usd",
-            "description": "Smpl Flags - Pro",
-            "hosted_invoice_url": "https://invoice.stripe.com/i/acct_xxx/inv_xxx",
-            "invoice_pdf": "https://pay.stripe.com/invoice/acct_xxx/inv_xxx/pdf",
-            "number": "INV-0001",
-            "paid_at": "2026-03-01T12:00:00Z",
-            "period_end": "2026-04-01T00:00:00Z",
-            "period_start": "2026-03-01T00:00:00Z",
-            "status": "paid"
-          },
-          "id": "in_1234567890abcdef",
-          "type": "invoice"
-        }
-      },
-      "InvoiceSingleResponse": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/InvoiceResource"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "InvoiceSingleResponse",
-        "description": "JSON:API single-resource response envelope for an invoice."
-      },
-      "LimitDefinition": {
-        "properties": {
-          "display_name": {
-            "type": "string",
-            "title": "Display Name",
-            "description": "Human-readable name for the limit."
-          },
-          "description": {
-            "type": "string",
-            "title": "Description",
-            "description": "Long-form description of what the limit controls."
-          },
-          "unit": {
-            "type": "string",
-            "title": "Unit",
-            "description": "Unit the limit is measured in, e.g. `flags`, `events`."
-          },
-          "display_format": {
-            "type": "string",
-            "nullable": true,
-            "title": "Display Format",
-            "description": "Optional formatter hint for rendering the limit value in customer-facing UI."
-          }
-        },
-        "type": "object",
-        "required": [
-          "display_name",
-          "description",
-          "unit"
-        ],
-        "title": "LimitDefinition",
-        "description": "Description of a single metered limit on a product."
       },
       "ListMeta": {
         "properties": {
@@ -10869,38 +8796,12 @@
           "type": "metric_rollup"
         }
       },
-      "NextTierResponse": {
-        "properties": {
-          "products_needed": {
-            "type": "integer",
-            "title": "Products Needed",
-            "description": "Number of additional paid products required to reach the next discount tier."
-          },
-          "discount_pct": {
-            "type": "integer",
-            "title": "Discount Pct",
-            "description": "Discount percentage that would apply at the next tier."
-          },
-          "additional_savings_cents": {
-            "type": "integer",
-            "title": "Additional Savings Cents",
-            "description": "Estimated additional monthly savings (in cents) at the next tier, compared to paying full list price for the added product."
-          }
-        },
-        "type": "object",
-        "required": [
-          "products_needed",
-          "discount_pct",
-          "additional_savings_cents"
-        ],
-        "title": "NextTierResponse",
-        "description": "Hint describing how the customer could unlock a better discount."
-      },
       "OidcProvider": {
         "type": "string",
         "enum": [
           "google",
-          "microsoft"
+          "microsoft",
+          "oidc"
         ],
         "title": "OidcProvider"
       },
@@ -10937,440 +8838,74 @@
         "title": "PaginationMeta",
         "description": "Pagination block returned inside ``meta`` on every list response.\n\n``page`` and ``size`` are always present and echo the parameters that\nserved the response (their defaults when the client omitted them).\n``total`` and ``total_pages`` are present only when the request included\n``meta[total]=true``."
       },
-      "PaymentMethod": {
+      "PasswordReset": {
         "properties": {
-          "brand": {
+          "url": {
             "type": "string",
             "nullable": true,
-            "title": "Brand",
-            "description": "Card network brand, e.g. `visa`, `mastercard`, `amex`.",
+            "title": "Url",
+            "description": "Link to send to the user. It works once, and stops working when another reset is created for the same user. It is not shown again.",
             "readOnly": true
           },
-          "last4": {
-            "type": "string",
-            "nullable": true,
-            "title": "Last4",
-            "description": "Last four digits of the card number.",
-            "readOnly": true
-          },
-          "exp_month": {
-            "type": "integer",
-            "maximum": 12.0,
-            "minimum": 1.0,
-            "nullable": true,
-            "title": "Exp Month",
-            "description": "Expiry month (1-12)."
-          },
-          "exp_year": {
-            "type": "integer",
-            "maximum": 2100.0,
-            "minimum": 2000.0,
-            "nullable": true,
-            "title": "Exp Year",
-            "description": "Expiry year (four-digit)."
-          },
-          "default": {
-            "type": "boolean",
-            "nullable": true,
-            "title": "Default",
-            "description": "Whether this payment method is the account's default for subscription charges. Use the `set_default` action to change which payment method is default \u2014 this field is not writable via PUT."
-          },
-          "billing_details": {
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true,
-            "title": "Billing Details",
-            "description": "Billing details (name, email, phone, address) associated with the card."
-          },
-          "created_at": {
+          "expires_at": {
             "type": "string",
             "format": "date-time",
             "nullable": true,
-            "title": "Created At",
-            "description": "When the payment method was registered.",
-            "readOnly": true
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "title": "Updated At",
-            "description": "When the payment method was last modified.",
+            "title": "Expires At",
+            "description": "When the link stops working.",
             "readOnly": true
           }
         },
         "type": "object",
-        "title": "PaymentMethod",
-        "description": "A saved card on file for the account, used to charge subscription\ninvoices.\n\nThe default payment method is changed via the `set_default` action\nrather than by updating this field through PUT.",
-        "example": {
-          "billing_details": {
-            "address": {
-              "city": "Leesburg",
-              "country": "US",
-              "line1": "123 Main St",
-              "postal_code": "20175",
-              "state": "VA"
-            },
-            "email": "jane@example.com",
-            "name": "Jane Doe"
-          },
-          "brand": "visa",
-          "created_at": "2026-04-23T12:34:56Z",
-          "default": true,
-          "exp_month": 8,
-          "exp_year": 2028,
-          "last4": "4242",
-          "updated_at": "2026-04-23T12:34:56Z"
-        }
+        "title": "PasswordReset",
+        "description": "A one-time link with which a user chooses a new password."
       },
-      "PaymentMethodListResponse": {
+      "PasswordResetResource": {
         "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/PaymentMethodResource"
-            },
-            "type": "array",
-            "title": "Data"
+          "id": {
+            "type": "string",
+            "nullable": true,
+            "title": "Id"
           },
-          "meta": {
-            "$ref": "#/components/schemas/ListMeta"
+          "type": {
+            "type": "string",
+            "enum": [
+              "password_reset"
+            ],
+            "title": "Type"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/PasswordReset"
           }
         },
         "type": "object",
         "required": [
-          "data",
-          "meta"
+          "type",
+          "attributes"
         ],
-        "title": "PaymentMethodListResponse",
-        "description": "JSON:API collection response for payment methods."
+        "title": "PasswordResetResource",
+        "description": "JSON:API resource envelope for a password reset.",
+        "example": {
+          "attributes": {
+            "expires_at": "2026-04-21T11:02:16.616Z",
+            "url": "https://smplkit.example.com/reset-password#token=TOKEN-FROM-THE-LINK"
+          },
+          "id": "5f0c7f5e-8b0e-4f0c-9a53-0d2a5c6c1b7e",
+          "type": "password_reset"
+        }
       },
-      "PaymentMethodRequest": {
+      "PasswordResetResponse": {
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/PaymentMethodResource"
+            "$ref": "#/components/schemas/PasswordResetResource"
           }
         },
         "type": "object",
         "required": [
           "data"
         ],
-        "title": "PaymentMethodRequest",
-        "description": "JSON:API request envelope for updating a payment method."
-      },
-      "PaymentMethodResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true,
-            "title": "Id"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "payment_method"
-            ],
-            "title": "Type"
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/PaymentMethod"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "PaymentMethodResource",
-        "description": "JSON:API resource envelope for a payment method.\n\n`id` must not be specified for create requests (the server assigns it).",
-        "example": {
-          "attributes": {
-            "billing_details": {
-              "email": "jane@example.com",
-              "name": "Jane Doe"
-            },
-            "brand": "visa",
-            "created_at": "2026-04-23T12:34:56Z",
-            "default": true,
-            "exp_month": 8,
-            "exp_year": 2028,
-            "last4": "4242",
-            "updated_at": "2026-04-23T12:34:56Z"
-          },
-          "id": "0b8a9c9e-1111-2222-3333-444455556666",
-          "type": "payment_method"
-        }
-      },
-      "PaymentMethodResponse": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/PaymentMethodResource"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "PaymentMethodResponse",
-        "description": "JSON:API single-resource response envelope for a payment method."
-      },
-      "Plan": {
-        "properties": {
-          "display_name": {
-            "type": "string",
-            "title": "Display Name",
-            "description": "Human-readable plan name."
-          },
-          "description": {
-            "type": "string",
-            "title": "Description",
-            "description": "Long-form plan description."
-          },
-          "sort_order": {
-            "type": "integer",
-            "title": "Sort Order",
-            "description": "Order in which the plan should be shown in customer-facing lists. Lower values sort first."
-          }
-        },
-        "type": "object",
-        "required": [
-          "display_name",
-          "description",
-          "sort_order"
-        ],
-        "title": "Plan",
-        "description": "A plan tier offered across smplkit products."
-      },
-      "PlanDefinition": {
-        "properties": {
-          "price_monthly_cents": {
-            "type": "integer",
-            "title": "Price Monthly Cents",
-            "description": "Monthly list price in cents. `0` for free plans."
-          },
-          "limits": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "type": "object",
-            "title": "Limits",
-            "description": "Map of limit key to the cap that applies on this plan. `-1` indicates an unlimited cap."
-          },
-          "overage_rates": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "type": "object",
-            "nullable": true,
-            "title": "Overage Rates",
-            "description": "For metered products only: map of metered limit key to the per-unit overage price in micro-USD ($0.000001) charged for each unit beyond the plan's included allotment. A rate of `0` means the plan stops at its allotment with no overage. Omitted for products that are not metered."
-          }
-        },
-        "type": "object",
-        "required": [
-          "price_monthly_cents",
-          "limits"
-        ],
-        "title": "PlanDefinition",
-        "description": "Per-plan pricing and limits for a product."
-      },
-      "PlanListResponse": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/PlanResource"
-            },
-            "type": "array",
-            "title": "Data"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/ListMeta"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "PlanListResponse",
-        "description": "JSON:API collection response for plan tiers."
-      },
-      "PlanResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true,
-            "title": "Id"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "plan"
-            ],
-            "title": "Type"
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/Plan"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "PlanResource",
-        "description": "JSON:API resource envelope for a plan tier.",
-        "example": {
-          "attributes": {
-            "description": "Get started with essential features at no cost",
-            "display_name": "Free",
-            "sort_order": 0
-          },
-          "id": "free",
-          "type": "plan"
-        }
-      },
-      "Product": {
-        "properties": {
-          "display_name": {
-            "type": "string",
-            "title": "Display Name",
-            "description": "Human-readable product name."
-          },
-          "description": {
-            "type": "string",
-            "title": "Description",
-            "description": "Long-form product description."
-          },
-          "tagline": {
-            "type": "string",
-            "nullable": true,
-            "title": "Tagline",
-            "description": "Short marketing tagline shown on plan-selection surfaces."
-          },
-          "features": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Features",
-            "description": "Bullet-list feature highlights for the product."
-          },
-          "limits": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/LimitDefinition"
-            },
-            "type": "object",
-            "title": "Limits",
-            "description": "Map of limit key to limit definition for this product."
-          },
-          "metered_limits": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Metered Limits",
-            "description": "Limit keys on this product that are metered: each includes a monthly allotment in the plan price and bills per unit beyond it at the plan's `overage_rates` rate, rather than capping hard. Empty for products with no metered limits."
-          },
-          "plans": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/PlanDefinition"
-            },
-            "type": "object",
-            "title": "Plans",
-            "description": "Map of plan key to plan definition for this product."
-          }
-        },
-        "type": "object",
-        "required": [
-          "display_name",
-          "description",
-          "limits",
-          "plans"
-        ],
-        "title": "Product",
-        "description": "A smplkit product, with its plans, metered limits, and marketing copy."
-      },
-      "ProductListResponse": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/ProductResource"
-            },
-            "type": "array",
-            "title": "Data"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/ListMeta"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "ProductListResponse",
-        "description": "JSON:API collection response for products."
-      },
-      "ProductResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true,
-            "title": "Id"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "product"
-            ],
-            "title": "Type"
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/Product"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "ProductResource",
-        "description": "JSON:API resource envelope for a product catalog entry.",
-        "example": {
-          "attributes": {
-            "description": "Feature flag management",
-            "display_name": "Smpl Flags",
-            "features": [
-              "Targeted rollouts",
-              "Experiment toggles",
-              "Environment controls"
-            ],
-            "limits": {
-              "flags": {
-                "description": "Maximum number of feature flags",
-                "display_name": "Feature Flags",
-                "unit": "flags"
-              }
-            },
-            "plans": {
-              "free": {
-                "limits": {
-                  "flags": 10
-                },
-                "price_monthly_cents": 0
-              },
-              "pro": {
-                "limits": {
-                  "flags": -1
-                },
-                "price_monthly_cents": 2900
-              }
-            },
-            "tagline": "Feature flag delivery for safer rollouts and controlled experiments."
-          },
-          "id": "flags",
-          "type": "product"
-        }
+        "title": "PasswordResetResponse",
+        "description": "JSON:API single-resource response envelope for a password reset."
       },
       "RegisterRequest": {
         "properties": {
@@ -11387,17 +8922,25 @@
             "title": "Password",
             "description": "Password for the new account. Must be at least 8 characters."
           },
-          "entry_point": {
+          "organization_name": {
             "type": "string",
-            "enum": [
-              "LOGIN",
-              "GET_STARTED",
-              "LIVE_DEMO",
-              "UNKNOWN"
-            ],
+            "maxLength": 200,
             "nullable": true,
-            "title": "Entry Point",
-            "description": "How the customer arrived at the registration page. Allowed values: `LOGIN`, `GET_STARTED`, `LIVE_DEMO`, `UNKNOWN`. Defaults to `UNKNOWN` when omitted. Case-insensitive on input."
+            "title": "Organization Name",
+            "description": "Name of the organization to create. Defaults to a name based on the email address. Ignored when `invitation_token` is given."
+          },
+          "load_sample_data": {
+            "type": "boolean",
+            "title": "Load Sample Data",
+            "description": "Whether to fill the new organization with example data. Ignored when `invitation_token` is given.",
+            "default": true
+          },
+          "invitation_token": {
+            "type": "string",
+            "maxLength": 256,
+            "nullable": true,
+            "title": "Invitation Token",
+            "description": "Token from an invitation link. The new user joins the inviting organization with the invited role and groups. Required unless sign-up is open. The email must match the invitation."
           }
         },
         "type": "object",
@@ -11406,11 +8949,41 @@
           "password"
         ],
         "title": "RegisterRequest",
-        "description": "Body for the email + password registration endpoint.",
+        "description": "Body for registering with an email address and password.",
         "example": {
           "email": "jane@example.com",
-          "entry_point": "GET_STARTED",
+          "load_sample_data": true,
+          "organization_name": "Acme",
           "password": "correct-horse-battery-staple"
+        }
+      },
+      "ResetPasswordRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token",
+            "description": "Token from the reset link. It works once."
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "New Password",
+            "description": "The new password. Must be at least 8 characters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "new_password"
+        ],
+        "title": "ResetPasswordRequest",
+        "description": "Body for choosing a new password with a reset token.",
+        "example": {
+          "new_password": "correct-horse-battery-staple",
+          "token": "TOKEN-FROM-THE-LINK"
         }
       },
       "SSOConnection": {
@@ -11548,7 +9121,7 @@
         "title": "SSOConnection",
         "description": "An account's Single Sign-On connection to a customer-controlled\nidentity provider. Configuring a connection lets the account federate\nauthentication to its own SAML or OIDC IdP; with `enforced` enabled,\npassword and social sign-in are disabled for users on the account's\nverified domains.\n\nEach account has at most one SSO connection. The Service Provider\nmetadata fields (`sp_entity_id`, `acs_url`, `slo_url`) are computed\non every read from the connection identifier and never stored.",
         "example": {
-          "acs_url": "https://app.smplkit.com/api/v1/auth/sso/acs",
+          "acs_url": "https://smplkit.example.com/api/app/v1/auth/sso/acs",
           "created_at": "2026-05-25T11:02:16.616Z",
           "default_role": "MEMBER",
           "enforced": true,
@@ -11558,8 +9131,8 @@
           "oidc_client_id": "smplkit-acme",
           "oidc_issuer": "https://login.acme.com",
           "protocol": "oidc",
-          "slo_url": "https://app.smplkit.com/api/v1/auth/sso/slo",
-          "sp_entity_id": "https://app.smplkit.com/sso/sp",
+          "slo_url": "https://smplkit.example.com/api/app/v1/auth/sso/slo",
+          "sp_entity_id": "https://smplkit.example.com/sso/sp",
           "updated_at": "2026-05-25T11:02:16.616Z"
         }
       },
@@ -11603,7 +9176,7 @@
         "description": "JSON:API resource envelope for an SSO connection.\n\n`id` is the server-assigned UUID of the singleton connection row on\nthe account; clients never specify it (the URL is\n`/accounts/current/sso_connection` with no id segment).",
         "example": {
           "attributes": {
-            "acs_url": "https://app.smplkit.com/api/v1/auth/sso/acs",
+            "acs_url": "https://smplkit.example.com/api/app/v1/auth/sso/acs",
             "created_at": "2026-05-25T11:02:16.616Z",
             "default_role": "MEMBER",
             "enforced": true,
@@ -11613,8 +9186,8 @@
             "oidc_client_id": "smplkit-acme",
             "oidc_issuer": "https://login.acme.com",
             "protocol": "oidc",
-            "slo_url": "https://app.smplkit.com/api/v1/auth/sso/slo",
-            "sp_entity_id": "https://app.smplkit.com/sso/sp",
+            "slo_url": "https://smplkit.example.com/api/app/v1/auth/sso/slo",
+            "sp_entity_id": "https://smplkit.example.com/sso/sp",
             "updated_at": "2026-05-25T11:02:16.616Z"
           },
           "id": "c0ffee01-1234-5678-9abc-def012345678",
@@ -11748,7 +9321,7 @@
           "attributes"
         ],
         "title": "SSODomainResource",
-        "description": "JSON:API resource envelope for an SSO domain.\n\nThe resource `id` is the domain string itself per ADR-035 (e.g.\n`\"acme.com\"`). The domain is normalised to lower-case on write.",
+        "description": "JSON:API resource envelope for an SSO domain.\n\nThe resource `id` is the domain string itself (e.g.\n`\"acme.com\"`). The domain is normalised to lower-case on write.",
         "example": {
           "attributes": {
             "created_at": "2026-05-25T11:00:00.000Z",
@@ -11940,553 +9513,6 @@
         "title": "ServiceResponse",
         "description": "JSON:API single-resource response envelope for a service."
       },
-      "SetupIntentAttributes": {
-        "properties": {
-          "client_secret": {
-            "type": "string",
-            "title": "Client Secret",
-            "description": "Client secret to pass to Stripe Elements so the customer can complete payment-method setup in the browser."
-          }
-        },
-        "type": "object",
-        "required": [
-          "client_secret"
-        ],
-        "title": "SetupIntentAttributes",
-        "description": "Result of executing the setup-intent function."
-      },
-      "SetupIntentResource": {
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "setup_intent"
-            ],
-            "title": "Type"
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/SetupIntentAttributes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "SetupIntentResource",
-        "example": {
-          "attributes": {
-            "client_secret": "seti_1234567890abcdef_secret_xyz"
-          },
-          "type": "setup_intent"
-        }
-      },
-      "SetupIntentResponse": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/SetupIntentResource"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "SetupIntentResponse",
-        "description": "JSON:API single-resource response envelope for a setup-intent result."
-      },
-      "SubscriptionChangeProjection": {
-        "properties": {
-          "product": {
-            "type": "string",
-            "title": "Product",
-            "description": "Product key affected by this change."
-          },
-          "from_plan": {
-            "type": "string",
-            "title": "From Plan",
-            "description": "Current plan for this product, or `free` if it is being added."
-          },
-          "to_plan": {
-            "type": "string",
-            "title": "To Plan",
-            "description": "Plan the product will be on after the change. `free` indicates the enrollment will be dropped."
-          },
-          "monthly_cents": {
-            "type": "integer",
-            "title": "Monthly Cents",
-            "description": "Monthly cost in cents of this enrollment after the change. `0` when the enrollment will be dropped."
-          },
-          "effect": {
-            "type": "string",
-            "enum": [
-              "IMMEDIATE",
-              "NEXT_PERIOD"
-            ],
-            "title": "Effect",
-            "description": "`IMMEDIATE` when the change takes effect at confirmation time (and a prorated charge may apply today). `NEXT_PERIOD` when the change takes effect at the end of the current billing period."
-          },
-          "prorated_charge_today_cents": {
-            "type": "integer",
-            "title": "Prorated Charge Today Cents",
-            "description": "Amount in cents that confirming this change would charge at confirmation time for this product. Reflects the discounted, prorated charge for the remainder of the current billing period. May be `0` even when `effect` is `IMMEDIATE` \u2014 when the product is being added to an already-active subscription the prorated amount is carried onto the next invoice rather than charged immediately. Always `0` when `effect` is `NEXT_PERIOD`.",
-            "default": 0
-          },
-          "starts_at": {
-            "type": "string",
-            "nullable": true,
-            "title": "Starts At",
-            "description": "When `effect` is `NEXT_PERIOD`, the ISO-8601 timestamp at which the change takes effect. `null` when `effect` is `IMMEDIATE` (the change applies on confirmation)."
-          }
-        },
-        "type": "object",
-        "required": [
-          "product",
-          "from_plan",
-          "to_plan",
-          "monthly_cents",
-          "effect"
-        ],
-        "title": "SubscriptionChangeProjection",
-        "description": "Per-item projected effect of a subscription change."
-      },
-      "SubscriptionItemRequest": {
-        "properties": {
-          "product": {
-            "type": "string",
-            "title": "Product",
-            "description": "Product key (e.g. `audit`, `config`, `flags`, `logging`)."
-          },
-          "plan": {
-            "type": "string",
-            "title": "Plan",
-            "description": "Target plan for this product. Must be a paid plan such as `standard` or `pro`; the free plan is implicit when a product is not listed."
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "product",
-          "plan"
-        ],
-        "title": "SubscriptionItemRequest",
-        "description": "One product enrollment as supplied by the caller.\n\nThe caller supplies the *desired* (product, plan) pair for each product\nthey want enrolled. Products absent from the request are interpreted as\nscheduled-for-drop at the end of the current billing period."
-      },
-      "SubscriptionItemResponse": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id",
-            "description": "Unique identifier for this enrollment."
-          },
-          "product": {
-            "type": "string",
-            "title": "Product",
-            "description": "Product key (e.g. `audit`, `config`, `flags`, `logging`)."
-          },
-          "plan": {
-            "type": "string",
-            "title": "Plan",
-            "description": "Current plan for this product (e.g. `standard`, `pro`)."
-          },
-          "price_monthly_cents": {
-            "type": "integer",
-            "title": "Price Monthly Cents",
-            "description": "Monthly list price for this enrollment, in cents. This value is locked at the time the enrollment was created or last had its plan changed; subsequent changes to the public price list do not affect this enrollment until the customer themselves changes their plan."
-          },
-          "pending_plan_change": {
-            "type": "string",
-            "nullable": true,
-            "title": "Pending Plan Change",
-            "description": "When a plan change is scheduled for the end of the current billing period, this is the plan that will take effect. Otherwise `null`. The value `free` indicates the enrollment will be dropped."
-          },
-          "scheduled_change_effective_at": {
-            "type": "string",
-            "nullable": true,
-            "title": "Scheduled Change Effective At",
-            "description": "ISO-8601 timestamp at which the pending plan change takes effect. Matches the subscription's `current_period_end`."
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "product",
-          "plan",
-          "price_monthly_cents"
-        ],
-        "title": "SubscriptionItemResponse",
-        "description": "One product enrollment as exposed in subscription responses."
-      },
-      "SubscriptionPreviewAttributes": {
-        "properties": {
-          "projected_subtotal_cents": {
-            "type": "integer",
-            "title": "Projected Subtotal Cents",
-            "description": "Projected sum of item monthly list prices after the change."
-          },
-          "projected_discount_pct": {
-            "type": "integer",
-            "title": "Projected Discount Pct",
-            "description": "Projected discount percentage that will apply after the change."
-          },
-          "projected_discount_source": {
-            "type": "string",
-            "enum": [
-              "VOLUME",
-              "OVERRIDE"
-            ],
-            "title": "Projected Discount Source",
-            "description": "`VOLUME` when the projected discount comes from the multi-product schedule; `OVERRIDE` when an administrator's discount applies."
-          },
-          "projected_discount_amount_cents": {
-            "type": "integer",
-            "title": "Projected Discount Amount Cents",
-            "description": "Projected discount amount in cents after the change."
-          },
-          "projected_total_cents": {
-            "type": "integer",
-            "title": "Projected Total Cents",
-            "description": "Projected final monthly total in cents after the change."
-          },
-          "projected_next_tier": {
-            "$ref": "#/components/schemas/NextTierResponse",
-            "nullable": true,
-            "description": "Hint describing additional savings available by subscribing to another product after the change is applied. `null` when no better tier is reachable."
-          },
-          "changes": {
-            "items": {
-              "$ref": "#/components/schemas/SubscriptionChangeProjection"
-            },
-            "type": "array",
-            "title": "Changes",
-            "description": "Per-product breakdown of changes the desired state would produce. Products that would remain unchanged are omitted."
-          },
-          "total_charge_today_cents": {
-            "type": "integer",
-            "title": "Total Charge Today Cents",
-            "description": "Total amount in cents that would be charged at confirmation time \u2014 the sum of `prorated_charge_today_cents` across all changes. `0` when there is no immediate charge (for example when changes apply to an already-active subscription and the prorated amounts are carried onto the next invoice instead)."
-          },
-          "next_invoice_total_cents": {
-            "type": "integer",
-            "title": "Next Invoice Total Cents",
-            "description": "Projected total of the next monthly invoice in cents, after all scheduled changes have taken effect."
-          }
-        },
-        "type": "object",
-        "required": [
-          "projected_subtotal_cents",
-          "projected_discount_pct",
-          "projected_discount_source",
-          "projected_discount_amount_cents",
-          "projected_total_cents",
-          "changes",
-          "total_charge_today_cents",
-          "next_invoice_total_cents"
-        ],
-        "title": "SubscriptionPreviewAttributes",
-        "description": "Projected totals and per-change breakdown for a hypothetical change."
-      },
-      "SubscriptionPreviewResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "enum": [
-              "preview"
-            ],
-            "nullable": true,
-            "title": "Id",
-            "description": "Always `preview`.",
-            "default": "preview"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "subscription_preview"
-            ],
-            "title": "Type",
-            "description": "JSON:API resource type."
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/SubscriptionPreviewAttributes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "SubscriptionPreviewResource",
-        "description": "JSON:API resource object for a subscription preview.",
-        "example": {
-          "attributes": {
-            "changes": [
-              {
-                "effect": "IMMEDIATE",
-                "from_plan": "free",
-                "monthly_cents": 9900,
-                "product": "audit",
-                "prorated_charge_today_cents": 4521,
-                "to_plan": "pro"
-              }
-            ],
-            "next_invoice_total_cents": 12580,
-            "projected_discount_amount_cents": 2220,
-            "projected_discount_pct": 15,
-            "projected_discount_source": "VOLUME",
-            "projected_subtotal_cents": 14800,
-            "projected_total_cents": 12580,
-            "total_charge_today_cents": 4521
-          },
-          "id": "preview",
-          "type": "subscription_preview"
-        }
-      },
-      "SubscriptionPreviewResponse": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/SubscriptionPreviewResource"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "SubscriptionPreviewResponse",
-        "description": "Response envelope for the preview action."
-      },
-      "SubscriptionRequest": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/SubscriptionRequestResource"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "SubscriptionRequest",
-        "description": "Single-resource request envelope for replacing the subscription."
-      },
-      "SubscriptionRequestAttributes": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/SubscriptionItemRequest"
-            },
-            "type": "array",
-            "title": "Items",
-            "description": "Desired enrollments. Products listed are scheduled to be on the specified plan immediately (for upgrades and new enrollments) or at the end of the current billing period (for downgrades). Products not listed are scheduled to be dropped at the end of the current billing period."
-          },
-          "payment_method": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "title": "Payment Method",
-            "description": "Optional identifier of the payment method to bill against. If omitted, the account's default payment method is used."
-          }
-        },
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "title": "SubscriptionRequestAttributes",
-        "description": "Customer's desired subscription state."
-      },
-      "SubscriptionRequestResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true,
-            "title": "Id",
-            "description": "Subscription identifier; the server ignores this and uses the auth context."
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "subscription"
-            ],
-            "title": "Type",
-            "description": "JSON:API resource type."
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/SubscriptionRequestAttributes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "SubscriptionRequestResource",
-        "description": "JSON:API resource object for a subscription update request.",
-        "example": {
-          "attributes": {
-            "items": [
-              {
-                "plan": "pro",
-                "product": "audit"
-              },
-              {
-                "plan": "pro",
-                "product": "config"
-              }
-            ],
-            "payment_method": "p1q2r3s4-5678-90ab-cdef-1234567890ab"
-          },
-          "type": "subscription"
-        }
-      },
-      "SubscriptionResource": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true,
-            "title": "Id",
-            "description": "Subscription identifier. Always `current` on response; absent on create-style requests."
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "subscription"
-            ],
-            "title": "Type",
-            "description": "JSON:API resource type."
-          },
-          "attributes": {
-            "$ref": "#/components/schemas/SubscriptionResponseAttributes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "attributes"
-        ],
-        "title": "SubscriptionResource",
-        "description": "JSON:API resource object for a subscription.",
-        "example": {
-          "attributes": {
-            "current_period_end": "2026-06-01T00:00:00Z",
-            "current_period_start": "2026-05-01T00:00:00Z",
-            "discount_amount_cents": 2220,
-            "discount_pct": 15,
-            "discount_source": "VOLUME",
-            "items": [
-              {
-                "id": "i1j2k3l4-5678-90ab-cdef-1234567890ab",
-                "plan": "pro",
-                "price_monthly_cents": 9900,
-                "product": "audit"
-              }
-            ],
-            "next_tier": {
-              "additional_savings_cents": 4281,
-              "discount_pct": 33,
-              "products_needed": 1
-            },
-            "payment_method": "p1q2r3s4-5678-90ab-cdef-1234567890ab",
-            "status": "ACTIVE",
-            "subtotal_cents": 14800,
-            "total_cents": 12580
-          },
-          "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-          "type": "subscription"
-        }
-      },
-      "SubscriptionResponse": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/SubscriptionResource"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "SubscriptionResponse",
-        "description": "Single-resource response envelope for a subscription."
-      },
-      "SubscriptionResponseAttributes": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "nullable": true,
-            "title": "Status",
-            "description": "Lifecycle state of the subscription. `ACTIVE` while billing is current; `PAST_DUE` after a failed charge; `CANCELED` once the subscription has ended; `null` when the subscription is fully discounted (`discount_override_pct` of 100) and has no billing-provider object."
-          },
-          "current_period_start": {
-            "type": "string",
-            "nullable": true,
-            "title": "Current Period Start",
-            "description": "ISO-8601 timestamp of the current billing period's start."
-          },
-          "current_period_end": {
-            "type": "string",
-            "nullable": true,
-            "title": "Current Period End",
-            "description": "ISO-8601 timestamp of the current billing period's end. Scheduled plan changes take effect at this moment."
-          },
-          "discount_pct": {
-            "type": "integer",
-            "title": "Discount Pct",
-            "description": "Effective discount percentage applied to the subscription's monthly invoice. This is the value locked at the time of the customer's last subscription change; subsequent changes to the public discount schedule do not affect this customer until they themselves change their subscription."
-          },
-          "discount_source": {
-            "type": "string",
-            "enum": [
-              "VOLUME",
-              "OVERRIDE"
-            ],
-            "title": "Discount Source",
-            "description": "`VOLUME` when the discount comes from the multi-product discount schedule; `OVERRIDE` when an administrator has applied a custom discount."
-          },
-          "subtotal_cents": {
-            "type": "integer",
-            "title": "Subtotal Cents",
-            "description": "Sum of all item list prices in cents, before discount."
-          },
-          "discount_amount_cents": {
-            "type": "integer",
-            "title": "Discount Amount Cents",
-            "description": "Amount discounted from the subtotal in cents."
-          },
-          "total_cents": {
-            "type": "integer",
-            "title": "Total Cents",
-            "description": "Final monthly total in cents after the discount is applied."
-          },
-          "next_tier": {
-            "$ref": "#/components/schemas/NextTierResponse",
-            "nullable": true,
-            "description": "When `discount_source` is `VOLUME` and the customer is below the top tier, describes the additional savings available by subscribing to another product. `null` otherwise."
-          },
-          "payment_method": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "title": "Payment Method",
-            "description": "Identifier of the default payment method used to bill this subscription. `null` when the subscription has no associated payment method (e.g. fully discounted via `discount_override_pct` of 100)."
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/SubscriptionItemResponse"
-            },
-            "type": "array",
-            "title": "Items",
-            "description": "One entry per product currently enrolled on the subscription."
-          }
-        },
-        "type": "object",
-        "required": [
-          "discount_pct",
-          "discount_source",
-          "subtotal_cents",
-          "discount_amount_cents",
-          "total_cents",
-          "items"
-        ],
-        "title": "SubscriptionResponseAttributes",
-        "description": "Customer's subscription as returned by the API."
-      },
       "User": {
         "properties": {
           "email": {
@@ -12527,7 +9553,7 @@
           "email_verified": {
             "type": "boolean",
             "title": "Email Verified",
-            "description": "Whether the user has completed email verification.",
+            "description": "Whether an identity provider has confirmed that the user owns the email address.",
             "default": false,
             "readOnly": true
           },
@@ -12656,24 +9682,6 @@
         ],
         "title": "UserResponse",
         "description": "JSON:API single-resource response envelope for a user."
-      },
-      "VerifyEmailRequest": {
-        "properties": {
-          "token": {
-            "type": "string",
-            "title": "Token",
-            "description": "Verification token previously delivered to the user's email."
-          }
-        },
-        "type": "object",
-        "required": [
-          "token"
-        ],
-        "title": "VerifyEmailRequest",
-        "description": "Body for the email-verification endpoint.",
-        "example": {
-          "token": "eyJhbGciOiJIUzI1NiJ9..."
-        }
       }
     },
     "securitySchemes": {
@@ -12695,9 +9703,6 @@
       "name": "Auth"
     },
     {
-      "name": "Billing"
-    },
-    {
       "name": "Context Types"
     },
     {
@@ -12705,15 +9710,6 @@
     },
     {
       "name": "Contexts"
-    },
-    {
-      "name": "Discount Tiers"
-    },
-    {
-      "name": "Email Registrations"
-    },
-    {
-      "name": "Emails"
     },
     {
       "name": "Environments"
@@ -12731,19 +9727,10 @@
       "name": "Metrics"
     },
     {
-      "name": "Plans"
-    },
-    {
-      "name": "Products"
-    },
-    {
       "name": "Services"
     },
     {
       "name": "SSO"
-    },
-    {
-      "name": "Subscription"
     },
     {
       "name": "Users"

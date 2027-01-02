@@ -17,7 +17,7 @@ class InvitationAcceptRequest:
         {'token': 'eyJhbGciOiJIUzI1NiJ9...'}
 
     Attributes:
-        token (str): Invitation token from the email link.
+        token (str): Token from the invitation link.
     """
 
     token: str

@@ -76,14 +76,14 @@ def sync_detailed(
 ) -> Response[Any | ErrorResponse]:
     """Delete Current Account
 
-     Delete the current account and all associated data. By default the account is soft-deleted and may
-    be restored by contacting support. Set `purge=true` to permanently and irreversibly erase the
-    account and all of its data across every service, with no possibility of recovery.
+     Delete the current account and all associated data. By default the account stops working at once and
+    is erased after 30 days. Set `purge=true` to permanently and irreversibly erase the account and all
+    of its data across every service, with no possibility of recovery.
 
     Args:
         purge (bool | Unset): When true, permanently and irreversibly erase the account and all of
-            its data with no possibility of recovery. When false (the default), the account is soft-
-            deleted and may be restored. Default: False.
+            its data with no possibility of recovery. When false (the default), the account is erased
+            after 30 days. Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -111,14 +111,14 @@ def sync(
 ) -> Any | ErrorResponse | None:
     """Delete Current Account
 
-     Delete the current account and all associated data. By default the account is soft-deleted and may
-    be restored by contacting support. Set `purge=true` to permanently and irreversibly erase the
-    account and all of its data across every service, with no possibility of recovery.
+     Delete the current account and all associated data. By default the account stops working at once and
+    is erased after 30 days. Set `purge=true` to permanently and irreversibly erase the account and all
+    of its data across every service, with no possibility of recovery.
 
     Args:
         purge (bool | Unset): When true, permanently and irreversibly erase the account and all of
-            its data with no possibility of recovery. When false (the default), the account is soft-
-            deleted and may be restored. Default: False.
+            its data with no possibility of recovery. When false (the default), the account is erased
+            after 30 days. Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -141,14 +141,14 @@ async def asyncio_detailed(
 ) -> Response[Any | ErrorResponse]:
     """Delete Current Account
 
-     Delete the current account and all associated data. By default the account is soft-deleted and may
-    be restored by contacting support. Set `purge=true` to permanently and irreversibly erase the
-    account and all of its data across every service, with no possibility of recovery.
+     Delete the current account and all associated data. By default the account stops working at once and
+    is erased after 30 days. Set `purge=true` to permanently and irreversibly erase the account and all
+    of its data across every service, with no possibility of recovery.
 
     Args:
         purge (bool | Unset): When true, permanently and irreversibly erase the account and all of
-            its data with no possibility of recovery. When false (the default), the account is soft-
-            deleted and may be restored. Default: False.
+            its data with no possibility of recovery. When false (the default), the account is erased
+            after 30 days. Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -174,14 +174,14 @@ async def asyncio(
 ) -> Any | ErrorResponse | None:
     """Delete Current Account
 
-     Delete the current account and all associated data. By default the account is soft-deleted and may
-    be restored by contacting support. Set `purge=true` to permanently and irreversibly erase the
-    account and all of its data across every service, with no possibility of recovery.
+     Delete the current account and all associated data. By default the account stops working at once and
+    is erased after 30 days. Set `purge=true` to permanently and irreversibly erase the account and all
+    of its data across every service, with no possibility of recovery.
 
     Args:
         purge (bool | Unset): When true, permanently and irreversibly erase the account and all of
-            its data with no possibility of recovery. When false (the default), the account is soft-
-            deleted and may be restored. Default: False.
+            its data with no possibility of recovery. When false (the default), the account is erased
+            after 30 days. Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
