@@ -24,7 +24,7 @@ class UsageResource:
     Attributes:
         id (str):
         type_ (Literal['usage']):
-        attributes (UsageAttributes): Usage counter for a single metered limit.
+        attributes (UsageAttributes): How many of one kind of resource the account has.
     """
 
     id: str

@@ -60,17 +60,13 @@ def sync_detailed(
      Register configs declared by an SDK.
 
     For each item in the batch:
-    - If no config with that key exists, create one with ``managed=false``
-      (auto-discovered) using the declared items, parent, name, and
+    - If no config with that key exists, create one with `managed` set to
+      `false`, using the declared items, parent, name, and
       description.
-    - If a config with that key already exists, leave the config row
-      untouched (per ADR-024 §2.9).
-    - Either way, upsert a ``config_source`` row for ``(config, service,
-      environment)`` and refresh its ``last_seen`` timestamp.
-
-    Per ADR-022 §2.11 rule 2 this endpoint never enforces
-    ``config.managed_configurations`` — discovered configs do not consume
-    a managed slot.
+    - If a config with that key already exists, leave the config
+      untouched.
+    - Either way, record that the service uses the config in that
+      environment, and when it was last seen.
 
     Args:
         body (ConfigBulkRequest): Inputs to the bulk-register-configs action. Example: {'configs':
@@ -107,17 +103,13 @@ def sync(
      Register configs declared by an SDK.
 
     For each item in the batch:
-    - If no config with that key exists, create one with ``managed=false``
-      (auto-discovered) using the declared items, parent, name, and
+    - If no config with that key exists, create one with `managed` set to
+      `false`, using the declared items, parent, name, and
       description.
-    - If a config with that key already exists, leave the config row
-      untouched (per ADR-024 §2.9).
-    - Either way, upsert a ``config_source`` row for ``(config, service,
-      environment)`` and refresh its ``last_seen`` timestamp.
-
-    Per ADR-022 §2.11 rule 2 this endpoint never enforces
-    ``config.managed_configurations`` — discovered configs do not consume
-    a managed slot.
+    - If a config with that key already exists, leave the config
+      untouched.
+    - Either way, record that the service uses the config in that
+      environment, and when it was last seen.
 
     Args:
         body (ConfigBulkRequest): Inputs to the bulk-register-configs action. Example: {'configs':
@@ -149,17 +141,13 @@ async def asyncio_detailed(
      Register configs declared by an SDK.
 
     For each item in the batch:
-    - If no config with that key exists, create one with ``managed=false``
-      (auto-discovered) using the declared items, parent, name, and
+    - If no config with that key exists, create one with `managed` set to
+      `false`, using the declared items, parent, name, and
       description.
-    - If a config with that key already exists, leave the config row
-      untouched (per ADR-024 §2.9).
-    - Either way, upsert a ``config_source`` row for ``(config, service,
-      environment)`` and refresh its ``last_seen`` timestamp.
-
-    Per ADR-022 §2.11 rule 2 this endpoint never enforces
-    ``config.managed_configurations`` — discovered configs do not consume
-    a managed slot.
+    - If a config with that key already exists, leave the config
+      untouched.
+    - Either way, record that the service uses the config in that
+      environment, and when it was last seen.
 
     Args:
         body (ConfigBulkRequest): Inputs to the bulk-register-configs action. Example: {'configs':
@@ -194,17 +182,13 @@ async def asyncio(
      Register configs declared by an SDK.
 
     For each item in the batch:
-    - If no config with that key exists, create one with ``managed=false``
-      (auto-discovered) using the declared items, parent, name, and
+    - If no config with that key exists, create one with `managed` set to
+      `false`, using the declared items, parent, name, and
       description.
-    - If a config with that key already exists, leave the config row
-      untouched (per ADR-024 §2.9).
-    - Either way, upsert a ``config_source`` row for ``(config, service,
-      environment)`` and refresh its ``last_seen`` timestamp.
-
-    Per ADR-022 §2.11 rule 2 this endpoint never enforces
-    ``config.managed_configurations`` — discovered configs do not consume
-    a managed slot.
+    - If a config with that key already exists, leave the config
+      untouched.
+    - Either way, record that the service uses the config in that
+      environment, and when it was last seen.
 
     Args:
         body (ConfigBulkRequest): Inputs to the bulk-register-configs action. Example: {'configs':
