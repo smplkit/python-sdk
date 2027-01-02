@@ -23,13 +23,7 @@ class ForwarderDeliveryListResponse:
 
     Attributes:
         data (list[ForwarderDeliveryResource]):
-        meta (ForwarderDeliveryListMeta): Cursor-pagination meta for the forwarder-delivery log endpoint.
-
-            Forwarder deliveries are append-only at high cardinality (one row per
-            delivery attempt per event) and scroll with the same workload as
-            audit events, so this endpoint stays on cursor pagination — the
-            documented exception in ADR-014. The parent `/forwarders` collection
-            follows the standard offset convention.
+        meta (ForwarderDeliveryListMeta): Cursor-pagination meta for the forwarder-delivery log.
         links (ForwarderDeliveryListLinks | None | Unset):
     """
 

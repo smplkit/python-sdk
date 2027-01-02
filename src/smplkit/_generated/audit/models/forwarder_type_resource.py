@@ -24,8 +24,8 @@ class ForwarderTypeResource:
             'application/json'}, {'name': 'DD-API-KEY', 'value': '{api_key}'}], 'method': 'POST', 'success_status': '2xx',
             'url': 'https://http-intake.logs.datadoghq.com/api/v2/logs'}, 'docs_url':
             'https://docs.datadoghq.com/api/latest/logs/', 'icon':
-            'https://audit.smplkit.com/api/v1/forwarder_types/datadog.svg', 'is_custom': False, 'name': 'Datadog Logs',
-            'placeholders': {'api_key': {'label': 'Datadog API key', 'secret': True}}, 'transform': {'default': '{
+            'https://smplkit.example.com/api/audit/v1/forwarder_types/datadog.svg', 'is_custom': False, 'name': 'Datadog
+            Logs', 'placeholders': {'api_key': {'label': 'Datadog API key', 'secret': True}}, 'transform': {'default': '{
             "ddsource": "smplkit", "message": event_type }', 'type': 'JSONATA'}}, 'id': 'datadog', 'type': 'forwarder_type'}
 
     Attributes:

@@ -73,9 +73,6 @@ def sync_detailed(
     `filter[occurred_at]` or `filter[resource_type]` +
     `filter[resource_id]`. Violations are rejected here at mint time.
 
-    Reads are allowed on lapsed subscriptions per the smplcore
-    convention — same gate as the events list.
-
     Args:
         body (ExportRequest): JSON:API request envelope for minting a signed download URL.
 
@@ -121,9 +118,6 @@ def sync(
     `filter[occurred_at]` or `filter[resource_type]` +
     `filter[resource_id]`. Violations are rejected here at mint time.
 
-    Reads are allowed on lapsed subscriptions per the smplcore
-    convention — same gate as the events list.
-
     Args:
         body (ExportRequest): JSON:API request envelope for minting a signed download URL.
 
@@ -163,9 +157,6 @@ async def asyncio_detailed(
     requires `filter[resource_type]`; `filter[search]` requires either
     `filter[occurred_at]` or `filter[resource_type]` +
     `filter[resource_id]`. Violations are rejected here at mint time.
-
-    Reads are allowed on lapsed subscriptions per the smplcore
-    convention — same gate as the events list.
 
     Args:
         body (ExportRequest): JSON:API request envelope for minting a signed download URL.
@@ -209,9 +200,6 @@ async def asyncio(
     requires `filter[resource_type]`; `filter[search]` requires either
     `filter[occurred_at]` or `filter[resource_type]` +
     `filter[resource_id]`. Violations are rejected here at mint time.
-
-    Reads are allowed on lapsed subscriptions per the smplcore
-    convention — same gate as the events list.
 
     Args:
         body (ExportRequest): JSON:API request envelope for minting a signed download URL.

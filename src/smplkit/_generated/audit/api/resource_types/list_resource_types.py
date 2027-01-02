@@ -99,8 +99,7 @@ def sync_detailed(
         filterenvironment (None | str | Unset): Comma-separated list of environment keys to scope
             results to (e.g. `production,staging`). When omitted, results cover every environment you
             can access. The reserved value `smplkit` selects platform change events smplkit records
-            about your own resources; it is included by default when your plan grants change history,
-            and requesting it explicitly without that entitlement returns 402.
+            about your own resources; it is included by default.
         sort (ListResourceTypesSort | Unset): Field to sort by. Prefix with `-` for descending
             order. Default: `key`. Allowed values: `key`, `-key`. Default: 'key'.
         pagenumber (int | Unset): 1-based page number to return. Optional; defaults to `1` when
@@ -160,8 +159,7 @@ def sync(
         filterenvironment (None | str | Unset): Comma-separated list of environment keys to scope
             results to (e.g. `production,staging`). When omitted, results cover every environment you
             can access. The reserved value `smplkit` selects platform change events smplkit records
-            about your own resources; it is included by default when your plan grants change history,
-            and requesting it explicitly without that entitlement returns 402.
+            about your own resources; it is included by default.
         sort (ListResourceTypesSort | Unset): Field to sort by. Prefix with `-` for descending
             order. Default: `key`. Allowed values: `key`, `-key`. Default: 'key'.
         pagenumber (int | Unset): 1-based page number to return. Optional; defaults to `1` when
@@ -216,8 +214,7 @@ async def asyncio_detailed(
         filterenvironment (None | str | Unset): Comma-separated list of environment keys to scope
             results to (e.g. `production,staging`). When omitted, results cover every environment you
             can access. The reserved value `smplkit` selects platform change events smplkit records
-            about your own resources; it is included by default when your plan grants change history,
-            and requesting it explicitly without that entitlement returns 402.
+            about your own resources; it is included by default.
         sort (ListResourceTypesSort | Unset): Field to sort by. Prefix with `-` for descending
             order. Default: `key`. Allowed values: `key`, `-key`. Default: 'key'.
         pagenumber (int | Unset): 1-based page number to return. Optional; defaults to `1` when
@@ -275,8 +272,7 @@ async def asyncio(
         filterenvironment (None | str | Unset): Comma-separated list of environment keys to scope
             results to (e.g. `production,staging`). When omitted, results cover every environment you
             can access. The reserved value `smplkit` selects platform change events smplkit records
-            about your own resources; it is included by default when your plan grants change history,
-            and requesting it explicitly without that entitlement returns 402.
+            about your own resources; it is included by default.
         sort (ListResourceTypesSort | Unset): Field to sort by. Prefix with `-` for descending
             order. Default: `key`. Allowed values: `key`, `-key`. Default: 'key'.
         pagenumber (int | Unset): 1-based page number to return. Optional; defaults to `1` when

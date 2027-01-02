@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "smplkit Audit API",
-    "description": "Append-only change-history substrate for smpl.* resources and customer-application events. ADR-047.",
+    "description": "Append-only change-history substrate for smpl.* resources and customer-application events.",
     "version": "0.1.0"
   },
   "paths": {
@@ -96,10 +96,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402.",
+              "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default.",
               "title": "Filter[Environment]"
             },
-            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402."
+            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default."
           },
           {
             "name": "filter[occurred_at]",
@@ -402,7 +402,7 @@
           "Events"
         ],
         "summary": "Search Events",
-        "description": "Search audit events with column filters and an optional JSON Logic expression.\n\nScoped by `filter[environment]` (a comma-separated set). When omitted,\nresults cover every environment you can access. The reserved `smplkit`\nvalue selects platform change events smplkit records about your own\nresources; it is included by default when your plan grants change history,\nand requesting it explicitly without that entitlement returns 402.\n\nWithout a JSON Logic `filter`: behaves like `GET /api/v1/events`\nwith the same column filters.\n\nWith a JSON Logic `filter`: the search is silently capped to the\nlast 30 days by `occurred_at` (intersected with any explicit\n`filter[occurred_at]` the caller supplied), the column filters\nnarrow the candidate set in SQL, and the JSON Logic expression\nruns in memory against each candidate row using the same\n`json-logic-qubit` evaluator the forwarder pipeline uses. Up to\n50,000 rows are scanned per request; the response's `meta.scan`\nblock reports the scan stats so a selective filter doesn't look\nlike \"0 matches\" when the truth is \"ceiling reached.\"",
+        "description": "Search audit events with column filters and an optional JSON Logic expression.\n\nScoped by `filter[environment]` (a comma-separated set). When omitted,\nresults cover every environment you can access. The reserved `smplkit`\nvalue selects platform change events smplkit records about your own\nresources; it is included by default.\n\nWithout a JSON Logic `filter`: behaves like `GET /api/v1/events`\nwith the same column filters.\n\nWith a JSON Logic `filter`: the search is silently capped to the\nlast 30 days by `occurred_at` (intersected with any explicit\n`filter[occurred_at]` the caller supplied), the column filters\nnarrow the candidate set in SQL, and the JSON Logic expression\nruns in memory against each candidate row using the same\n`json-logic-qubit` evaluator the forwarder pipeline uses. Up to\n50,000 rows are scanned per request; the response's `meta.scan`\nblock reports the scan stats so a selective filter doesn't look\nlike \"0 matches\" when the truth is \"ceiling reached.\"",
         "operationId": "search_events",
         "requestBody": {
           "content": {
@@ -439,7 +439,7 @@
           "Exports"
         ],
         "summary": "Create Export",
-        "description": "Mint a short-lived signed URL to stream an events download.\n\nThe request body specifies `format` (`CSV` or `JSONL`) and any\nsubset of the event filters accepted by `GET /api/v1/events`. An\nexport is scoped to a single environment: name it in the body's\n`environment` field, or omit it and a single-environment credential\nimplies it (a multi-environment credential must name it). The\nresponse returns the signed URL plus its expiry (30 seconds from\nmint). Open the URL in a browser to stream the file to disk; no\n`Authorization` header is required at download time.\n\nFilter rules match `GET /api/v1/events`: `filter[resource_id]`\nrequires `filter[resource_type]`; `filter[search]` requires either\n`filter[occurred_at]` or `filter[resource_type]` +\n`filter[resource_id]`. Violations are rejected here at mint time.\n\nReads are allowed on lapsed subscriptions per the smplcore\nconvention \u2014 same gate as the events list.",
+        "description": "Mint a short-lived signed URL to stream an events download.\n\nThe request body specifies `format` (`CSV` or `JSONL`) and any\nsubset of the event filters accepted by `GET /api/v1/events`. An\nexport is scoped to a single environment: name it in the body's\n`environment` field, or omit it and a single-environment credential\nimplies it (a multi-environment credential must name it). The\nresponse returns the signed URL plus its expiry (30 seconds from\nmint). Open the URL in a browser to stream the file to disk; no\n`Authorization` header is required at download time.\n\nFilter rules match `GET /api/v1/events`: `filter[resource_id]`\nrequires `filter[resource_type]`; `filter[search]` requires either\n`filter[occurred_at]` or `filter[resource_type]` +\n`filter[resource_id]`. Violations are rejected here at mint time.",
         "operationId": "create_export",
         "requestBody": {
           "content": {
@@ -504,7 +504,7 @@
           "Usage"
         ],
         "summary": "List Usage",
-        "description": "Report the current-period usage counters for this account.",
+        "description": "Report how many events this account has recorded this calendar month (UTC).",
         "operationId": "list_usage",
         "security": [
           {
@@ -857,10 +857,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated list of environment keys to scope deliveries to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects deliveries of platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402.",
+              "description": "Comma-separated list of environment keys to scope deliveries to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects deliveries of platform change events smplkit records about your own resources; it is included by default.",
               "title": "Filter[Environment]"
             },
-            "description": "Comma-separated list of environment keys to scope deliveries to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects deliveries of platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402."
+            "description": "Comma-separated list of environment keys to scope deliveries to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects deliveries of platform change events smplkit records about your own resources; it is included by default."
           },
           {
             "name": "filter[status]",
@@ -1189,10 +1189,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402.",
+              "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default.",
               "title": "Filter[Environment]"
             },
-            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402."
+            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default."
           },
           {
             "name": "sort",
@@ -1288,10 +1288,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402.",
+              "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default.",
               "title": "Filter[Environment]"
             },
-            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402."
+            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default."
           },
           {
             "name": "filter[resource_type]",
@@ -1403,10 +1403,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402.",
+              "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default.",
               "title": "Filter[Environment]"
             },
-            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402."
+            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default."
           },
           {
             "name": "sort",
@@ -1744,7 +1744,7 @@
           "page_size"
         ],
         "title": "EventListMeta",
-        "description": "Cursor-pagination meta for the audit-event list endpoint.\n\nAudit events are append-only at high cardinality (millions of rows\nper account at production tenants), so this endpoint stays on\ncursor pagination \u2014 the documented exception in ADR-014. Every\nother read-many endpoint in the platform follows the standard\noffset convention (`page[number]` / `page[size]`)."
+        "description": "Cursor-pagination meta for the audit-event list."
       },
       "EventListResponse": {
         "properties": {
@@ -1919,7 +1919,7 @@
               }
             ],
             "title": "Filter[Environment]",
-            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default when your plan grants change history, and requesting it explicitly without that entitlement returns 402."
+            "description": "Comma-separated list of environment keys to scope results to (e.g. `production,staging`). When omitted, results cover every environment you can access. The reserved value `smplkit` selects platform change events smplkit records about your own resources; it is included by default."
           },
           "filter[event_type]": {
             "anyOf": [
@@ -2404,7 +2404,7 @@
             "filter[occurred_at]": "[2026-05-01T00:00:00Z,2026-06-01T00:00:00Z)",
             "filter[resource_type]": "order",
             "format": "CSV",
-            "url": "https://audit.smplkit.com/api/v1/exports/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.\u2026"
+            "url": "https://smplkit.example.com/api/audit/v1/exports/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.\u2026"
           },
           "id": "11111111-2222-3333-4444-555555555555",
           "type": "export"
@@ -2790,7 +2790,7 @@
           "page_size"
         ],
         "title": "ForwarderDeliveryListMeta",
-        "description": "Cursor-pagination meta for the forwarder-delivery log endpoint.\n\nForwarder deliveries are append-only at high cardinality (one row per\ndelivery attempt per event) and scroll with the same workload as\naudit events, so this endpoint stays on cursor pagination \u2014 the\ndocumented exception in ADR-014. The parent `/forwarders` collection\nfollows the standard offset convention."
+        "description": "Cursor-pagination meta for the forwarder-delivery log."
       },
       "ForwarderDeliveryListResponse": {
         "properties": {
@@ -3073,7 +3073,7 @@
           "sumo_logic"
         ],
         "title": "ForwarderType",
-        "description": "Supported forwarder destination types (ADR-050)."
+        "description": "Supported forwarder destination types."
       },
       "ForwarderTypeAttributes": {
         "properties": {
@@ -3336,7 +3336,7 @@
               "url": "https://http-intake.logs.datadoghq.com/api/v2/logs"
             },
             "docs_url": "https://docs.datadoghq.com/api/latest/logs/",
-            "icon": "https://audit.smplkit.com/api/v1/forwarder_types/datadog.svg",
+            "icon": "https://smplkit.example.com/api/audit/v1/forwarder_types/datadog.svg",
             "is_custom": false,
             "name": "Datadog Logs",
             "placeholders": {

@@ -140,8 +140,7 @@ def sync_detailed(
         filterenvironment (None | str | Unset): Comma-separated list of environment keys to scope
             deliveries to (e.g. `production,staging`). When omitted, results cover every environment
             you can access. The reserved value `smplkit` selects deliveries of platform change events
-            smplkit records about your own resources; it is included by default when your plan grants
-            change history, and requesting it explicitly without that entitlement returns 402.
+            smplkit records about your own resources; it is included by default.
         filterstatus (None | str | Unset):
         filtercreated_at (None | str | Unset):
         filterevent (None | str | Unset):
@@ -206,8 +205,7 @@ def sync(
         filterenvironment (None | str | Unset): Comma-separated list of environment keys to scope
             deliveries to (e.g. `production,staging`). When omitted, results cover every environment
             you can access. The reserved value `smplkit` selects deliveries of platform change events
-            smplkit records about your own resources; it is included by default when your plan grants
-            change history, and requesting it explicitly without that entitlement returns 402.
+            smplkit records about your own resources; it is included by default.
         filterstatus (None | str | Unset):
         filtercreated_at (None | str | Unset):
         filterevent (None | str | Unset):
@@ -267,8 +265,7 @@ async def asyncio_detailed(
         filterenvironment (None | str | Unset): Comma-separated list of environment keys to scope
             deliveries to (e.g. `production,staging`). When omitted, results cover every environment
             you can access. The reserved value `smplkit` selects deliveries of platform change events
-            smplkit records about your own resources; it is included by default when your plan grants
-            change history, and requesting it explicitly without that entitlement returns 402.
+            smplkit records about your own resources; it is included by default.
         filterstatus (None | str | Unset):
         filtercreated_at (None | str | Unset):
         filterevent (None | str | Unset):
@@ -331,8 +328,7 @@ async def asyncio(
         filterenvironment (None | str | Unset): Comma-separated list of environment keys to scope
             deliveries to (e.g. `production,staging`). When omitted, results cover every environment
             you can access. The reserved value `smplkit` selects deliveries of platform change events
-            smplkit records about your own resources; it is included by default when your plan grants
-            change history, and requesting it explicitly without that entitlement returns 402.
+            smplkit records about your own resources; it is included by default.
         filterstatus (None | str | Unset):
         filtercreated_at (None | str | Unset):
         filterevent (None | str | Unset):

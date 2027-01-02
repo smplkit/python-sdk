@@ -31,7 +31,7 @@ class Forwarder:
 
         Attributes:
             name (str): Human-readable name for the forwarder. Must contain at least one non-whitespace character.
-            forwarder_type (ForwarderType): Supported forwarder destination types (ADR-050).
+            forwarder_type (ForwarderType): Supported forwarder destination types.
             configuration (ForwarderHttpConfiguration): HTTP request a forwarder makes to deliver an event.
 
                 The shared HTTP configuration, unchanged — including the name→value

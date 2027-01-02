@@ -69,7 +69,7 @@ def sync_detailed(
 ) -> Response[UsageResponse]:
     """List Usage
 
-     Report the current-period usage counters for this account.
+     Report how many events this account has recorded this calendar month (UTC).
 
     Args:
         filterperiod (str): Period to report. `current` is the only supported value.
@@ -116,7 +116,7 @@ def sync(
 ) -> UsageResponse | None:
     """List Usage
 
-     Report the current-period usage counters for this account.
+     Report how many events this account has recorded this calendar month (UTC).
 
     Args:
         filterperiod (str): Period to report. `current` is the only supported value.
@@ -158,7 +158,7 @@ async def asyncio_detailed(
 ) -> Response[UsageResponse]:
     """List Usage
 
-     Report the current-period usage counters for this account.
+     Report how many events this account has recorded this calendar month (UTC).
 
     Args:
         filterperiod (str): Period to report. `current` is the only supported value.
@@ -203,7 +203,7 @@ async def asyncio(
 ) -> UsageResponse | None:
     """List Usage
 
-     Report the current-period usage counters for this account.
+     Report how many events this account has recorded this calendar month (UTC).
 
     Args:
         filterperiod (str): Period to report. `current` is the only supported value.

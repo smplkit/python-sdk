@@ -27,7 +27,7 @@ class ExportResource:
         Example:
             {'attributes': {'expires_at': '2026-05-27T12:00:30Z', 'filter[occurred_at]':
                 '[2026-05-01T00:00:00Z,2026-06-01T00:00:00Z)', 'filter[resource_type]': 'order', 'format': 'CSV', 'url':
-                'https://audit.smplkit.com/api/v1/exports/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.…'}, 'id':
+                'https://smplkit.example.com/api/audit/v1/exports/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.…'}, 'id':
                 '11111111-2222-3333-4444-555555555555', 'type': 'export'}
 
         Attributes:
