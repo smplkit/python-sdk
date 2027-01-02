@@ -78,7 +78,8 @@ def sync_detailed(
 ) -> Response[ErrorResponse | InvitationResponse]:
     """Resend Invitation
 
-     Resend a pending invitation email by id.
+     Renew a pending invitation for another 7 days and, where the install has a mail server, email it
+    again.
 
     Args:
         id (UUID):
@@ -109,7 +110,8 @@ def sync(
 ) -> ErrorResponse | InvitationResponse | None:
     """Resend Invitation
 
-     Resend a pending invitation email by id.
+     Renew a pending invitation for another 7 days and, where the install has a mail server, email it
+    again.
 
     Args:
         id (UUID):
@@ -135,7 +137,8 @@ async def asyncio_detailed(
 ) -> Response[ErrorResponse | InvitationResponse]:
     """Resend Invitation
 
-     Resend a pending invitation email by id.
+     Renew a pending invitation for another 7 days and, where the install has a mail server, email it
+    again.
 
     Args:
         id (UUID):
@@ -164,7 +167,8 @@ async def asyncio(
 ) -> ErrorResponse | InvitationResponse | None:
     """Resend Invitation
 
-     Resend a pending invitation email by id.
+     Renew a pending invitation for another 7 days and, where the install has a mail server, email it
+    again.
 
     Args:
         id (UUID):

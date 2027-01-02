@@ -82,7 +82,8 @@ def sync_detailed(
 ) -> Response[ErrorResponse | InvitationListResponse]:
     """Bulk Create Invitations
 
-     Send one or more invitations to join the account.
+     Invite one or more people to join the account. Each invitation carries an `accept_url` to pass on.
+    Where the install has a mail server, invitations are emailed too.
 
     Args:
         body (InvitationBulkCreateRequest): Bulk-create request body for the invitations endpoint.
@@ -115,7 +116,8 @@ def sync(
 ) -> ErrorResponse | InvitationListResponse | None:
     """Bulk Create Invitations
 
-     Send one or more invitations to join the account.
+     Invite one or more people to join the account. Each invitation carries an `accept_url` to pass on.
+    Where the install has a mail server, invitations are emailed too.
 
     Args:
         body (InvitationBulkCreateRequest): Bulk-create request body for the invitations endpoint.
@@ -143,7 +145,8 @@ async def asyncio_detailed(
 ) -> Response[ErrorResponse | InvitationListResponse]:
     """Bulk Create Invitations
 
-     Send one or more invitations to join the account.
+     Invite one or more people to join the account. Each invitation carries an `accept_url` to pass on.
+    Where the install has a mail server, invitations are emailed too.
 
     Args:
         body (InvitationBulkCreateRequest): Bulk-create request body for the invitations endpoint.
@@ -174,7 +177,8 @@ async def asyncio(
 ) -> ErrorResponse | InvitationListResponse | None:
     """Bulk Create Invitations
 
-     Send one or more invitations to join the account.
+     Invite one or more people to join the account. Each invitation carries an `accept_url` to pass on.
+    Where the install has a mail server, invitations are emailed too.
 
     Args:
         body (InvitationBulkCreateRequest): Bulk-create request body for the invitations endpoint.

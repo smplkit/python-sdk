@@ -37,6 +37,8 @@ class Invitation:
             inviter_display_name (None | str | Unset): Display name of the user who sent the invitation.
             token (None | str | Unset): Single-use token that the recipient redeems to accept the invitation. Echoed on
                 responses so the inviting client can construct the acceptance link.
+            accept_url (None | str | Unset): Link the recipient opens to accept the invitation. Present only while the
+                invitation is pending, and only for an `OWNER` or `ADMIN` of the inviting account.
             expires_at (datetime.datetime | None | Unset): When the invitation token stops being redeemable.
             created_at (datetime.datetime | None | Unset): When the invitation was issued.
             updated_at (datetime.datetime | None | Unset): When the invitation record was last modified.
@@ -50,6 +52,7 @@ class Invitation:
     account_name: str | Unset | None = UNSET
     inviter_display_name: str | Unset | None = UNSET
     token: str | Unset | None = UNSET
+    accept_url: str | Unset | None = UNSET
     expires_at: datetime.datetime | Unset | None = UNSET
     created_at: datetime.datetime | Unset | None = UNSET
     updated_at: datetime.datetime | Unset | None = UNSET
@@ -107,6 +110,12 @@ class Invitation:
         else:
             token = self.token
 
+        accept_url: str | Unset | None
+        if isinstance(self.accept_url, Unset):
+            accept_url = UNSET
+        else:
+            accept_url = self.accept_url
+
         expires_at: str | Unset | None
         if isinstance(self.expires_at, Unset):
             expires_at = UNSET
@@ -150,6 +159,8 @@ class Invitation:
             field_dict["inviter_display_name"] = inviter_display_name
         if token is not UNSET:
             field_dict["token"] = token
+        if accept_url is not UNSET:
+            field_dict["accept_url"] = accept_url
         if expires_at is not UNSET:
             field_dict["expires_at"] = expires_at
         if created_at is not UNSET:
@@ -243,6 +254,15 @@ class Invitation:
 
         token = _parse_token(d.pop("token", UNSET))
 
+        def _parse_accept_url(data: object) -> str | Unset | None:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        accept_url = _parse_accept_url(d.pop("accept_url", UNSET))
+
         def _parse_expires_at(data: object) -> datetime.datetime | Unset | None:
             if data is None:
                 return data
@@ -303,6 +323,7 @@ class Invitation:
             account_name=account_name,
             inviter_display_name=inviter_display_name,
             token=token,
+            accept_url=accept_url,
             expires_at=expires_at,
             created_at=created_at,
             updated_at=updated_at,

@@ -82,7 +82,7 @@ def sync_detailed(
 ) -> Response[ErrorResponse | InvitationResponse]:
     """Accept Invitation
 
-     Accept an invitation using a token from the invitation email.
+     Accept an invitation as the signed-in user, with the token from the invitation link.
 
     Args:
         body (InvitationAcceptRequest): Body for the invitation-accept endpoint. Example:
@@ -114,7 +114,7 @@ def sync(
 ) -> ErrorResponse | InvitationResponse | None:
     """Accept Invitation
 
-     Accept an invitation using a token from the invitation email.
+     Accept an invitation as the signed-in user, with the token from the invitation link.
 
     Args:
         body (InvitationAcceptRequest): Body for the invitation-accept endpoint. Example:
@@ -141,7 +141,7 @@ async def asyncio_detailed(
 ) -> Response[ErrorResponse | InvitationResponse]:
     """Accept Invitation
 
-     Accept an invitation using a token from the invitation email.
+     Accept an invitation as the signed-in user, with the token from the invitation link.
 
     Args:
         body (InvitationAcceptRequest): Body for the invitation-accept endpoint. Example:
@@ -171,7 +171,7 @@ async def asyncio(
 ) -> ErrorResponse | InvitationResponse | None:
     """Accept Invitation
 
-     Accept an invitation using a token from the invitation email.
+     Accept an invitation as the signed-in user, with the token from the invitation link.
 
     Args:
         body (InvitationAcceptRequest): Body for the invitation-accept endpoint. Example:

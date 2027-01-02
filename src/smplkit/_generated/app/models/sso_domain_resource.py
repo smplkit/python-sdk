@@ -20,7 +20,7 @@ T = TypeVar("T", bound="SSODomainResource")
 class SSODomainResource:
     """JSON:API resource envelope for an SSO domain.
 
-    The resource `id` is the domain string itself per ADR-035 (e.g.
+    The resource `id` is the domain string itself (e.g.
     `"acme.com"`). The domain is normalised to lower-case on write.
 
         Example:

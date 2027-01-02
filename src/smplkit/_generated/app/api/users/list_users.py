@@ -13,8 +13,6 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
-    filteraccount: None | str | Unset = UNSET,
-    filteremail: None | str | Unset = UNSET,
     filtersearch: None | str | Unset = UNSET,
     sort: ListUsersSort | Unset = "email",
     pagenumber: int | Unset = 1,
@@ -23,20 +21,6 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
-    json_filteraccount: str | Unset | None
-    if isinstance(filteraccount, Unset):
-        json_filteraccount = UNSET
-    else:
-        json_filteraccount = filteraccount
-    params["filter[account]"] = json_filteraccount
-
-    json_filteremail: str | Unset | None
-    if isinstance(filteremail, Unset):
-        json_filteremail = UNSET
-    else:
-        json_filteremail = filteremail
-    params["filter[email]"] = json_filteremail
 
     json_filtersearch: str | Unset | None
     if isinstance(filtersearch, Unset):
@@ -116,8 +100,6 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient,
-    filteraccount: None | str | Unset = UNSET,
-    filteremail: None | str | Unset = UNSET,
     filtersearch: None | str | Unset = UNSET,
     sort: ListUsersSort | Unset = "email",
     pagenumber: int | Unset = 1,
@@ -129,8 +111,6 @@ def sync_detailed(
      List users in the authenticated account.
 
     Args:
-        filteraccount (None | str | Unset):
-        filteremail (None | str | Unset):
         filtersearch (None | str | Unset): Case-insensitive substring match against display_name
             and email. If the value is a valid UUID, also matches user id exactly.
         sort (ListUsersSort | Unset): Field to sort by. Prefix with `-` for descending order.
@@ -156,8 +136,6 @@ def sync_detailed(
     """
 
     kwargs = _get_kwargs(
-        filteraccount=filteraccount,
-        filteremail=filteremail,
         filtersearch=filtersearch,
         sort=sort,
         pagenumber=pagenumber,
@@ -175,8 +153,6 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient,
-    filteraccount: None | str | Unset = UNSET,
-    filteremail: None | str | Unset = UNSET,
     filtersearch: None | str | Unset = UNSET,
     sort: ListUsersSort | Unset = "email",
     pagenumber: int | Unset = 1,
@@ -188,8 +164,6 @@ def sync(
      List users in the authenticated account.
 
     Args:
-        filteraccount (None | str | Unset):
-        filteremail (None | str | Unset):
         filtersearch (None | str | Unset): Case-insensitive substring match against display_name
             and email. If the value is a valid UUID, also matches user id exactly.
         sort (ListUsersSort | Unset): Field to sort by. Prefix with `-` for descending order.
@@ -216,8 +190,6 @@ def sync(
 
     return sync_detailed(
         client=client,
-        filteraccount=filteraccount,
-        filteremail=filteremail,
         filtersearch=filtersearch,
         sort=sort,
         pagenumber=pagenumber,
@@ -229,8 +201,6 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
-    filteraccount: None | str | Unset = UNSET,
-    filteremail: None | str | Unset = UNSET,
     filtersearch: None | str | Unset = UNSET,
     sort: ListUsersSort | Unset = "email",
     pagenumber: int | Unset = 1,
@@ -242,8 +212,6 @@ async def asyncio_detailed(
      List users in the authenticated account.
 
     Args:
-        filteraccount (None | str | Unset):
-        filteremail (None | str | Unset):
         filtersearch (None | str | Unset): Case-insensitive substring match against display_name
             and email. If the value is a valid UUID, also matches user id exactly.
         sort (ListUsersSort | Unset): Field to sort by. Prefix with `-` for descending order.
@@ -269,8 +237,6 @@ async def asyncio_detailed(
     """
 
     kwargs = _get_kwargs(
-        filteraccount=filteraccount,
-        filteremail=filteremail,
         filtersearch=filtersearch,
         sort=sort,
         pagenumber=pagenumber,
@@ -286,8 +252,6 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient,
-    filteraccount: None | str | Unset = UNSET,
-    filteremail: None | str | Unset = UNSET,
     filtersearch: None | str | Unset = UNSET,
     sort: ListUsersSort | Unset = "email",
     pagenumber: int | Unset = 1,
@@ -299,8 +263,6 @@ async def asyncio(
      List users in the authenticated account.
 
     Args:
-        filteraccount (None | str | Unset):
-        filteremail (None | str | Unset):
         filtersearch (None | str | Unset): Case-insensitive substring match against display_name
             and email. If the value is a valid UUID, also matches user id exactly.
         sort (ListUsersSort | Unset): Field to sort by. Prefix with `-` for descending order.
@@ -328,8 +290,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             client=client,
-            filteraccount=filteraccount,
-            filteremail=filteremail,
             filtersearch=filtersearch,
             sort=sort,
             pagenumber=pagenumber,

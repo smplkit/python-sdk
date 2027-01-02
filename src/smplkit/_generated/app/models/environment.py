@@ -31,10 +31,9 @@ class Environment:
             classification (EnvironmentClassification | Unset): `STANDARD` for environments deliberately created (and shown
                 by default in the environment grid); `AD_HOC` for auto-discovered environments seen in SDK traffic (hidden from
                 the default view). Case-insensitive on input. Independent of the `managed` flag. Default: 'STANDARD'.
-            managed (bool | Unset): When `true`, per-environment resource values can be set against this environment and it
-                counts toward the account's managed-environments quota. When `false`, the environment is view-only: existing
-                values are displayed for comparison but no new values can be written. Promotion and demotion flip this boolean
-                via `PUT /api/v1/environments/{id}`; promotion is subject to the quota. Default: False.
+            managed (bool | Unset): When `true`, per-environment resource values can be set against this environment. When
+                `false`, the environment is view-only: existing values are displayed for comparison but no new values can be
+                written. Promotion and demotion flip this boolean via `PUT /api/v1/environments/{id}`. Default: False.
             created_at (datetime.datetime | None | Unset): When the environment was created.
             updated_at (datetime.datetime | None | Unset): When the environment was last modified.
     """

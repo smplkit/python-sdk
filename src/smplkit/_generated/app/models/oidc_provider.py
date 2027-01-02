@@ -1,10 +1,11 @@
 from typing import Literal, cast
 
-OidcProvider = Literal["google", "microsoft"]
+OidcProvider = Literal["google", "microsoft", "oidc"]
 
 OIDC_PROVIDER_VALUES: set[OidcProvider] = {
     "google",
     "microsoft",
+    "oidc",
 }
 
 
