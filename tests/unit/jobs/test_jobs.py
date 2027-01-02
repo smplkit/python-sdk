@@ -164,9 +164,7 @@ _USAGE = {
     "attributes": {
         "period": "2026-06",
         "runs_used": 12,
-        "runs_included": 3000,
         "active_jobs": 2,
-        "active_jobs_limit": 10,
     },
 }
 

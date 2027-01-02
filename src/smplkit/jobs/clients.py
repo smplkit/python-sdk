@@ -941,21 +941,19 @@ class AsyncRun(_RunBase):
 
 
 class Usage:
-    """Current-period usage against the account's plan allotments (read-only)."""
+    """Current-period usage for the account (read-only)."""
 
     def __init__(self, attributes: dict[str, Any]) -> None:
         self.period: str = attributes["period"]
         self.runs_used: int = attributes["runs_used"]
-        self.runs_included: int = attributes["runs_included"]
         self.active_jobs: int = attributes["active_jobs"]
-        self.active_jobs_limit: int = attributes["active_jobs_limit"]
 
     @classmethod
     def _from_resource(cls, resource: dict[str, Any]) -> Usage:
         return cls(resource["attributes"])
 
     def __repr__(self) -> str:
-        return f"Usage(period={self.period!r}, runs_used={self.runs_used!r}/{self.runs_included!r})"
+        return f"Usage(period={self.period!r}, runs_used={self.runs_used!r})"
 
 
 class _RetryPolicyBase:
@@ -1935,7 +1933,7 @@ class JobsClient:
         return Run._from_resource(_data(resp), self.runs)
 
     def usage(self) -> Usage:
-        """Report current-period usage against the account's plan allotments.
+        """Report the account's current-period usage.
 
         Returns:
             A :class:`Usage` snapshot with runs used/included and active-job
@@ -2287,7 +2285,7 @@ class AsyncJobsClient:
         return AsyncRun._from_resource(_data(resp), self.runs)
 
     async def usage(self) -> Usage:
-        """Report current-period usage against the account's plan allotments.
+        """Report the account's current-period usage.
 
         Returns:
             A :class:`Usage` snapshot with runs used/included and active-job
