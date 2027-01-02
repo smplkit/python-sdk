@@ -45,7 +45,7 @@ class JobHttpConfiguration:
             body (None | str | Unset): Request body sent on each run. When omitted, an empty body is sent (suitable for a
                 connectivity ping). Sent verbatim — pair with a matching `Content-Type` header. Limit 1 MiB.
             timeout (int | Unset): Per-run timeout in **seconds**. A run that does not complete within this many seconds
-                fails with reason `TIMEOUT`. Bounded by your plan's maximum timeout. Default: 30.
+                fails with reason `TIMEOUT`. The maximum is 300. Default: 30.
     """
 
     url: str

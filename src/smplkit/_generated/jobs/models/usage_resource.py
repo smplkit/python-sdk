@@ -20,11 +20,10 @@ class UsageResource:
     """JSON:API resource envelope for the usage report.
 
     Example:
-        {'attributes': {'active_jobs': 2, 'active_jobs_limit': 10, 'period': '2026-06', 'runs_included': 3000,
-            'runs_used': 412}, 'id': 'current', 'type': 'usage'}
+        {'attributes': {'active_jobs': 2, 'period': '2026-06', 'runs_used': 412}, 'id': 'current', 'type': 'usage'}
 
     Attributes:
-        attributes (Usage): Current-period usage against the account's plan allotments.
+        attributes (Usage): Current-period usage for the account.
         id (str | Unset):  Default: 'current'.
         type_ (str | Unset):  Default: 'usage'.
     """

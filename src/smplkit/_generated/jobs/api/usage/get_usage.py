@@ -57,11 +57,10 @@ def sync_detailed(
 ) -> Response[UsageResponse]:
     """Get Usage
 
-     Report this account's current-period usage against its plan allotments.
+     Report how much this account has run this calendar month (UTC).
 
-    `runs_used` is the number of runs metered so far this calendar month;
-    `active_jobs` is the number of permanent jobs (recurring + manual), which is
-    what the plan's job limit bounds (one-off jobs do not count).
+    `runs_used` is the number of runs created so far this month; `active_jobs`
+    is the number of recurring and manual jobs (one-off jobs do not count).
 
     Args:
         filterperiod (str | Unset):  Default: 'current'.
@@ -92,11 +91,10 @@ def sync(
 ) -> UsageResponse | None:
     """Get Usage
 
-     Report this account's current-period usage against its plan allotments.
+     Report how much this account has run this calendar month (UTC).
 
-    `runs_used` is the number of runs metered so far this calendar month;
-    `active_jobs` is the number of permanent jobs (recurring + manual), which is
-    what the plan's job limit bounds (one-off jobs do not count).
+    `runs_used` is the number of runs created so far this month; `active_jobs`
+    is the number of recurring and manual jobs (one-off jobs do not count).
 
     Args:
         filterperiod (str | Unset):  Default: 'current'.
@@ -122,11 +120,10 @@ async def asyncio_detailed(
 ) -> Response[UsageResponse]:
     """Get Usage
 
-     Report this account's current-period usage against its plan allotments.
+     Report how much this account has run this calendar month (UTC).
 
-    `runs_used` is the number of runs metered so far this calendar month;
-    `active_jobs` is the number of permanent jobs (recurring + manual), which is
-    what the plan's job limit bounds (one-off jobs do not count).
+    `runs_used` is the number of runs created so far this month; `active_jobs`
+    is the number of recurring and manual jobs (one-off jobs do not count).
 
     Args:
         filterperiod (str | Unset):  Default: 'current'.
@@ -155,11 +152,10 @@ async def asyncio(
 ) -> UsageResponse | None:
     """Get Usage
 
-     Report this account's current-period usage against its plan allotments.
+     Report how much this account has run this calendar month (UTC).
 
-    `runs_used` is the number of runs metered so far this calendar month;
-    `active_jobs` is the number of permanent jobs (recurring + manual), which is
-    what the plan's job limit bounds (one-off jobs do not count).
+    `runs_used` is the number of runs created so far this month; `active_jobs`
+    is the number of recurring and manual jobs (one-off jobs do not count).
 
     Args:
         filterperiod (str | Unset):  Default: 'current'.
