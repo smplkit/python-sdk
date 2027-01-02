@@ -2440,7 +2440,7 @@
           "limit_key": {
             "type": "string",
             "title": "Limit Key",
-            "description": "Identifier of the metered limit, e.g. `logging.managed_loggers` or `logging.groups`."
+            "description": "Identifier of the counted resource, e.g. `logging.managed_loggers` or `logging.groups`."
           },
           "period": {
             "type": "string",
@@ -2460,7 +2460,7 @@
           "value"
         ],
         "title": "UsageAttributes",
-        "description": "Usage counter for a single metered limit."
+        "description": "How many of one kind of resource the account has."
       },
       "UsageListResponse": {
         "properties": {
