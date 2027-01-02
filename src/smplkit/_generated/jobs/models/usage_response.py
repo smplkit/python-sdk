@@ -19,8 +19,7 @@ class UsageResponse:
 
     Attributes:
         data (UsageResource): JSON:API resource envelope for the usage report. Example: {'attributes': {'active_jobs':
-            2, 'active_jobs_limit': 10, 'period': '2026-06', 'runs_included': 3000, 'runs_used': 412}, 'id': 'current',
-            'type': 'usage'}.
+            2, 'period': '2026-06', 'runs_used': 412}, 'id': 'current', 'type': 'usage'}.
     """
 
     data: UsageResource

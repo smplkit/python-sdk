@@ -75,9 +75,7 @@ def sync_detailed(
     environment is used, and a single-environment credential implies it. The
     environment must be one the job is **enabled** in (409 otherwise). The run
     executes the job's effective configuration for that environment. It is
-    enqueued and executed by the worker; if the account is over its run
-    allotment the run will fail with reason `QUOTA_EXCEEDED` rather than being
-    rejected here.
+    enqueued and executed by the worker.
 
     Args:
         job_id (str):
@@ -121,9 +119,7 @@ def sync(
     environment is used, and a single-environment credential implies it. The
     environment must be one the job is **enabled** in (409 otherwise). The run
     executes the job's effective configuration for that environment. It is
-    enqueued and executed by the worker; if the account is over its run
-    allotment the run will fail with reason `QUOTA_EXCEEDED` rather than being
-    rejected here.
+    enqueued and executed by the worker.
 
     Args:
         job_id (str):
@@ -162,9 +158,7 @@ async def asyncio_detailed(
     environment is used, and a single-environment credential implies it. The
     environment must be one the job is **enabled** in (409 otherwise). The run
     executes the job's effective configuration for that environment. It is
-    enqueued and executed by the worker; if the account is over its run
-    allotment the run will fail with reason `QUOTA_EXCEEDED` rather than being
-    rejected here.
+    enqueued and executed by the worker.
 
     Args:
         job_id (str):
@@ -206,9 +200,7 @@ async def asyncio(
     environment is used, and a single-environment credential implies it. The
     environment must be one the job is **enabled** in (409 otherwise). The run
     executes the job's effective configuration for that environment. It is
-    enqueued and executed by the worker; if the account is over its run
-    allotment the run will fail with reason `QUOTA_EXCEEDED` rather than being
-    rejected here.
+    enqueued and executed by the worker.
 
     Args:
         job_id (str):

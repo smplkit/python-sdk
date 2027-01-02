@@ -1,13 +1,10 @@
 from typing import Literal, cast
 
-RunFailureReasonType0 = Literal[
-    "CONNECTION_ERROR", "NON_SUCCESS_STATUS", "QUOTA_EXCEEDED", "SSRF_BLOCKED", "TIMEOUT", "WORKER_LOST"
-]
+RunFailureReasonType0 = Literal["CONNECTION_ERROR", "NON_SUCCESS_STATUS", "SSRF_BLOCKED", "TIMEOUT", "WORKER_LOST"]
 
 RUN_FAILURE_REASON_TYPE_0_VALUES: set[RunFailureReasonType0] = {
     "CONNECTION_ERROR",
     "NON_SUCCESS_STATUS",
-    "QUOTA_EXCEEDED",
     "SSRF_BLOCKED",
     "TIMEOUT",
     "WORKER_LOST",

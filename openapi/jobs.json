@@ -299,7 +299,7 @@
           "Jobs"
         ],
         "summary": "Run Job Now",
-        "description": "Trigger one immediate run of the job in a specified environment (a\n`MANUAL` run).\n\nThis is the primary execution path for a manual job and is also usable ad\nhoc for a recurring job (\"run now\"). The job's schedule and enabled state are\nuntouched. The run executes in the environment named by the request body's\n`environment`; when the job is enabled in exactly one environment that\nenvironment is used, and a single-environment credential implies it. The\nenvironment must be one the job is **enabled** in (409 otherwise). The run\nexecutes the job's effective configuration for that environment. It is\nenqueued and executed by the worker; if the account is over its run\nallotment the run will fail with reason `QUOTA_EXCEEDED` rather than being\nrejected here.",
+        "description": "Trigger one immediate run of the job in a specified environment (a\n`MANUAL` run).\n\nThis is the primary execution path for a manual job and is also usable ad\nhoc for a recurring job (\"run now\"). The job's schedule and enabled state are\nuntouched. The run executes in the environment named by the request body's\n`environment`; when the job is enabled in exactly one environment that\nenvironment is used, and a single-environment credential implies it. The\nenvironment must be one the job is **enabled** in (409 otherwise). The run\nexecutes the job's effective configuration for that environment. It is\nenqueued and executed by the worker.",
         "operationId": "run_job_now",
         "security": [
           {
@@ -1099,7 +1099,7 @@
           "Usage"
         ],
         "summary": "Get Usage",
-        "description": "Report this account's current-period usage against its plan allotments.\n\n`runs_used` is the number of runs metered so far this calendar month;\n`active_jobs` is the number of permanent jobs (recurring + manual), which is\nwhat the plan's job limit bounds (one-off jobs do not count).",
+        "description": "Report how much this account has run this calendar month (UTC).\n\n`runs_used` is the number of runs created so far this month; `active_jobs`\nis the number of recurring and manual jobs (one-off jobs do not count).",
         "operationId": "get_usage",
         "security": [
           {
@@ -1508,7 +1508,7 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Timeout",
-            "description": "Per-run timeout in **seconds**. A run that does not complete within this many seconds fails with reason `TIMEOUT`. Bounded by your plan's maximum timeout.",
+            "description": "Per-run timeout in **seconds**. A run that does not complete within this many seconds fails with reason `TIMEOUT`. The maximum is 300.",
             "default": 30
           }
         },
@@ -2137,7 +2137,6 @@
                   "CONNECTION_ERROR",
                   "NON_SUCCESS_STATUS",
                   "SSRF_BLOCKED",
-                  "QUOTA_EXCEEDED",
                   "WORKER_LOST"
                 ]
               },
@@ -2491,7 +2490,6 @@
                   "CONNECTION_ERROR",
                   "NON_SUCCESS_STATUS",
                   "SSRF_BLOCKED",
-                  "QUOTA_EXCEEDED",
                   "WORKER_LOST"
                 ]
               },
@@ -2680,34 +2678,22 @@
           "runs_used": {
             "type": "integer",
             "title": "Runs Used",
-            "description": "Runs metered so far this period."
-          },
-          "runs_included": {
-            "type": "integer",
-            "title": "Runs Included",
-            "description": "Runs included in the plan this period (`-1` means unlimited)."
+            "description": "Runs created so far this period."
           },
           "active_jobs": {
             "type": "integer",
             "title": "Active Jobs",
-            "description": "Number of permanent jobs (recurring and manual) counted against the plan's job limit."
-          },
-          "active_jobs_limit": {
-            "type": "integer",
-            "title": "Active Jobs Limit",
-            "description": "Maximum permanent jobs the plan allows (`-1` means unlimited)."
+            "description": "Number of recurring and manual jobs."
           }
         },
         "type": "object",
         "required": [
           "period",
           "runs_used",
-          "runs_included",
-          "active_jobs",
-          "active_jobs_limit"
+          "active_jobs"
         ],
         "title": "Usage",
-        "description": "Current-period usage against the account's plan allotments."
+        "description": "Current-period usage for the account."
       },
       "UsageResource": {
         "properties": {
@@ -2734,9 +2720,7 @@
         "example": {
           "attributes": {
             "active_jobs": 2,
-            "active_jobs_limit": 10,
             "period": "2026-06",
-            "runs_included": 3000,
             "runs_used": 412
           },
           "id": "current",
