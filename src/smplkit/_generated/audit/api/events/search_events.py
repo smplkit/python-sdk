@@ -62,8 +62,7 @@ def sync_detailed(
     Scoped by `filter[environment]` (a comma-separated set). When omitted,
     results cover every environment you can access. The reserved `smplkit`
     value selects platform change events smplkit records about your own
-    resources; it is included by default when your plan grants change history,
-    and requesting it explicitly without that entitlement returns 402.
+    resources; it is included by default.
 
     Without a JSON Logic `filter`: behaves like `GET /api/v1/events`
     with the same column filters.
@@ -130,8 +129,7 @@ def sync(
     Scoped by `filter[environment]` (a comma-separated set). When omitted,
     results cover every environment you can access. The reserved `smplkit`
     value selects platform change events smplkit records about your own
-    resources; it is included by default when your plan grants change history,
-    and requesting it explicitly without that entitlement returns 402.
+    resources; it is included by default.
 
     Without a JSON Logic `filter`: behaves like `GET /api/v1/events`
     with the same column filters.
@@ -193,8 +191,7 @@ async def asyncio_detailed(
     Scoped by `filter[environment]` (a comma-separated set). When omitted,
     results cover every environment you can access. The reserved `smplkit`
     value selects platform change events smplkit records about your own
-    resources; it is included by default when your plan grants change history,
-    and requesting it explicitly without that entitlement returns 402.
+    resources; it is included by default.
 
     Without a JSON Logic `filter`: behaves like `GET /api/v1/events`
     with the same column filters.
@@ -259,8 +256,7 @@ async def asyncio(
     Scoped by `filter[environment]` (a comma-separated set). When omitted,
     results cover every environment you can access. The reserved `smplkit`
     value selects platform change events smplkit records about your own
-    resources; it is included by default when your plan grants change history,
-    and requesting it explicitly without that entitlement returns 402.
+    resources; it is included by default.
 
     Without a JSON Logic `filter`: behaves like `GET /api/v1/events`
     with the same column filters.

@@ -23,13 +23,7 @@ class EventListResponse:
 
     Attributes:
         data (list[EventResource]):
-        meta (EventListMeta): Cursor-pagination meta for the audit-event list endpoint.
-
-            Audit events are append-only at high cardinality (millions of rows
-            per account at production tenants), so this endpoint stays on
-            cursor pagination — the documented exception in ADR-014. Every
-            other read-many endpoint in the platform follows the standard
-            offset convention (`page[number]` / `page[size]`).
+        meta (EventListMeta): Cursor-pagination meta for the audit-event list.
         links (EventListLinks | None | Unset):
     """
 

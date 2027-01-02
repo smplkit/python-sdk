@@ -11,16 +11,10 @@ T = TypeVar("T", bound="ForwarderDeliveryListMeta")
 
 @_attrs_define
 class ForwarderDeliveryListMeta:
-    """Cursor-pagination meta for the forwarder-delivery log endpoint.
+    """Cursor-pagination meta for the forwarder-delivery log.
 
-    Forwarder deliveries are append-only at high cardinality (one row per
-    delivery attempt per event) and scroll with the same workload as
-    audit events, so this endpoint stays on cursor pagination — the
-    documented exception in ADR-014. The parent `/forwarders` collection
-    follows the standard offset convention.
-
-        Attributes:
-            page_size (int):
+    Attributes:
+        page_size (int):
     """
 
     page_size: int
