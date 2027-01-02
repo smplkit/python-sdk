@@ -51,8 +51,7 @@ class Config:
             managed (bool | None | Unset): Whether this config is admin-managed (`true`) or auto-discovered by an SDK and
                 not yet claimed (`false`). Configs created through the console or `POST /api/v1/configs` are always managed.
                 Configs registered via `POST /api/v1/configs/bulk` land unmanaged. Setting this field to `true` on a PUT
-                promotes a discovered config to managed, which consumes a slot of the `config.managed_configurations`
-                entitlement.
+                promotes a discovered config to managed.
             created_at (datetime.datetime | None | Unset): When the config was created.
             updated_at (datetime.datetime | None | Unset): When the config was last modified.
     """
