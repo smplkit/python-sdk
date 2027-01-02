@@ -11,10 +11,10 @@ T = TypeVar("T", bound="UsageAttributes")
 
 @_attrs_define
 class UsageAttributes:
-    """Usage counter for a single metered limit.
+    """How many of one kind of resource the account has.
 
     Attributes:
-        limit_key (str): Identifier of the metered limit, e.g. `logging.managed_loggers` or `logging.groups`.
+        limit_key (str): Identifier of the counted resource, e.g. `logging.managed_loggers` or `logging.groups`.
         period (str): Period the counter covers. `current` is the only supported value.
         value (int): Count for the period.
     """
